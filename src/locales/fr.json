@@ -81,5 +81,6 @@
   "estimate": "Autonomie estimée",
   "tearing": "Autoriser le déchirement de l’image",
   "shading": "Ombrage à demi-fréquence",
-  "preset": "Par défaut"
+  "preset": "Par défaut",
+  "conflict": "Un autre fichier du même nom existe dans Downloads."
 }

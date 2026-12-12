@@ -81,5 +81,6 @@
   "estimate": "Geschätzte Akkulaufzeit",
   "tearing": "Tearing zulassen",
   "shading": "Shading mit halber Rate",
-  "preset": "Standard"
+  "preset": "Standard",
+  "conflict": "In Downloads liegt eine andere Datei mit diesem Namen."
 }

@@ -81,5 +81,6 @@
   "estimate": "Autonomia estimada",
   "tearing": "Permitir cortes na imagem",
   "shading": "Sombreamento a meia frequência",
-  "preset": "Predefinição"
+  "preset": "Predefinição",
+  "conflict": "Já existe outro ficheiro com o mesmo nome em Downloads."
 }

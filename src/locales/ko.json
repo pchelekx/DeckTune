@@ -81,5 +81,6 @@
   "estimate": "예상 배터리 사용 시간",
   "tearing": "화면 찢어짐 허용",
   "shading": "절반 속도 셰이딩",
-  "preset": "기본값"
+  "preset": "기본값",
+  "conflict": "Downloads 폴더에 이름이 같은 다른 파일이 있습니다."
 }

@@ -5,7 +5,7 @@
 <p align="center">Сравнивайте FPS, время работы от батареи и лимиты TDP для запущенной игры прямо на Steam Deck.</p>
 <p align="center"><a href="README.md">English</a>　·　<strong>Русский</strong></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.5.0-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.5.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.5.0 бета в ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.5.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.5.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.5.1 бета в ZIP"></a>
 </p>
 
 <p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">Все версии</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
@@ -14,7 +14,7 @@
 
 ## Установка
 
-1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.5.0](https://github.com/pchelekx/DeckTune/releases/download/v0.5.0-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
+1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.5.1](https://github.com/pchelekx/DeckTune/releases/download/v0.5.1-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
 2. В игровом режиме нажмите **••• → Decky → ⚙**. Включите режим разработчика Decky.
 3. В разделе **Developer** выберите **Install Plugin from ZIP File** и укажите скачанный архив.
 4. Запустите игру Steam и откройте **••• → Decky → DeckTune**. Выберите **«Найти настройки»**. Нажмите **A** на карточке, чтобы посмотреть все настройки.
@@ -41,7 +41,7 @@
 
 ### Обновления
 
-Откройте **Настройки → Обновления → Проверить обновления**. Проверка выполняется только по нажатию. Плагин запрашивает список релизов напрямую у GitHub без App ID. Бета-версии видят новые бета-версии и стабильные выпуски. Стабильные версии предлагают только стабильные выпуски. Если есть обновление, скачайте **DeckTune.zip** и установите его через **Developer → Install Plugin from ZIP File**.
+Откройте **Настройки → Обновления → Проверить обновления**. Проверка выполняется только по нажатию. Плагин запрашивает список релизов напрямую у GitHub без App ID. Бета-версии видят новые бета-версии и стабильные выпуски. Стабильные версии предлагают только стабильные выпуски. Начиная с 0.5.1 кнопка скачивания сохраняет проверенный архив в ~/Downloads/DeckTune-vX.Y.Z-beta.zip без браузера Steam. В старых версиях скачайте ZIP в браузере в режиме рабочего стола. Для первой установки скачайте **DeckTune.zip** и установите его через **Developer → Install Plugin from ZIP File**.
 
 ### Подключение и приватность
 

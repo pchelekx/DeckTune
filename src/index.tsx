@@ -1,5 +1,5 @@
 import pkg from "../package.json";
-import {checkUpdates,download,releases} from "./updates";
+import {checkUpdates,releases} from "./updates";
 import {catalog} from "./locales";
 import {languages, type Lang,readChoice, fallback, steamLanguage, translate, type Choice} from "./language";
 import {reportForm} from "./verified";
@@ -18,7 +18,7 @@ function readSearch():Search{
   const v=readSetting("search");
   return v==="launch" || v==="panel"?v:"manual";
 }
-type State = Results & {release?:string; search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:Lang; notify:boolean; initialSort:number; saveFailed:boolean};
+type State = Results & {downloading?:boolean; file?:string; downloadError?:string; release?:string; search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:Lang; notify:boolean; initialSort:number; saveFailed:boolean};
 
 const device = callable<[],string>("device");
 const sample = callable<[],string>("sample");
@@ -90,11 +90,22 @@ function poll(){
   if (state.id !== id) void lookup(id,app?.display_name || id);
 }
 
+const saveZip=callable<[string],{file?:string;error?:string}>("download_update");
+async function downloadZip(tag:string){
+  if(state.downloading || tag!==state.release)return;
+  update({downloading:true,file:undefined,downloadError:undefined});
+  try{
+    const result=await saveZip(tag);
+    if(result.file!=="Downloads/DeckTune-"+tag+".zip")update({downloadError:result.error||"ZIP"});
+    else update({file:result.file});
+  }catch{update({downloadError:"Decky"})}
+  finally{update({downloading:false})}
+}
 async function checkRelease(){
-  if(updateRequest)return;
+  if(updateRequest || state.downloading)return;
   const ctl=new AbortController();
   updateRequest=ctl;
-  update({release:"pending"});
+  update({release:"pending",file:undefined,downloadError:undefined});
   try{
     const tag=await checkUpdates(installedTag,fetchNoCors,ctl);
     if(updateRequest===ctl) update({release:tag||"current"});
@@ -110,9 +121,14 @@ function updatePanel(s:State){
       {l.github}
       {s.release && <p>{tag?l.available+" "+tag:s.release==="pending"?l.checking:s.release==="current"?l.current:l.error}</p>}
     </div></PanelSectionRow>
-    {s.release!=="pending" && action(l.check,()=>void checkRelease())}
-    {tag && action(l.zip+" ↗",()=>open(download(tag)))}
-    {tag && <PanelSectionRow>{l.install}</PanelSectionRow>}
+    {!s.downloading && s.release!=="pending" && action(l.check,()=>void checkRelease())}
+    {tag && !s.downloading && !s.file && action(l.zip+" ↓",()=>void downloadZip(tag))}
+    {s.downloading && <PanelSectionRow>{l.loading}</PanelSectionRow>}
+    {s.downloadError && <PanelSectionRow><p style={{color:"#ffba91"}}>{l.error} · {s.downloadError==="network"?l.network:s.downloadError==="exists"?l.conflict:s.downloadError}</p></PanelSectionRow>}
+    {s.file && <PanelSectionRow><div style={{overflowWrap:"anywhere",lineHeight:1.55}}>
+      <p dir="ltr" style={{color:"#84e1c2"}}>✓ {s.file}</p>{l.install}
+      <p dir="ltr">Decky → Developer → Install Plugin from ZIP File</p>
+    </div></PanelSectionRow>}
     {(tag||s.release==="failed") && action(l.releases+" ↗",()=>open(tag?releases+"/tag/"+tag:releases))}
   </PanelSection>
 }

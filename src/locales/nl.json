@@ -81,5 +81,6 @@
   "estimate": "Geschatte batterijduur",
   "tearing": "Tearing toestaan",
   "shading": "Shading op halve snelheid",
-  "preset": "Standaard"
+  "preset": "Standaard",
+  "conflict": "Er staat een ander bestand met dezelfde naam in Downloads."
 }

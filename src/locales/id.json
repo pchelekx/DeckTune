@@ -81,5 +81,6 @@
   "estimate": "Perkiraan daya tahan baterai",
   "tearing": "Izinkan robekan layar",
   "shading": "Shading setengah laju",
-  "preset": "Bawaan"
+  "preset": "Bawaan",
+  "conflict": "Ada berkas lain dengan nama yang sama di Downloads."
 }

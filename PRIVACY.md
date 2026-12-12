@@ -1,6 +1,6 @@
 # DeckTune 0.4.2 · Privacy
 
-**Updates** — Selecting Check for updates sends a direct request to api.github.com, independent of profile search settings. GitHub sees your IP and request time. The game ID and installed version are omitted. Comparison happens locally.
+**Updates** — Selecting Check for updates sends a direct request to api.github.com, independent of profile search settings. GitHub sees your IP and request time. The game ID and installed version are omitted. Comparison happens locally. Downloading an update contacts GitHub and its release asset host directly and saves a verified ZIP in ~/Downloads.
 
 **Default after installation or upgrade** — manual search, direct access, no Jina. Game detection runs locally. No profile request is sent until you select **Find profiles** or enable another search mode in **Settings → Network**. Panel mode searches on opening the panel for a game without loaded results. Launch mode looks up games in the background. Notifications only control the pop-up.
 
@@ -11,7 +11,7 @@
 
 # Конфиденциальность
 
-**Обновления** — кнопка проверки отправляет прямой запрос на api.github.com независимо от настроек поиска профилей. GitHub видит IP и время запроса. App ID и установленная версия не передаются. Сравнение версий выполняется локально.
+**Обновления** — кнопка проверки отправляет прямой запрос на api.github.com независимо от настроек поиска профилей. GitHub видит IP и время запроса. App ID и установленная версия не передаются. Сравнение версий выполняется локально. При скачивании плагин напрямую запрашивает файл у GitHub и его сервера релизов и сохраняет проверенный ZIP в ~/Downloads.
 
 **После установки или обновления** включён ручной поиск напрямую без Jina. Игра определяется локально. Запросов за профилями не будет до нажатия «Найти настройки» или смены режима в разделе «Настройки → Сеть». Режим «При открытии» ищет профили при открытии панели для игры без загруженных результатов. Режим «При запуске игры» выполняет поиск в фоне. Переключатель уведомлений управляет только всплывающим сообщением.
 

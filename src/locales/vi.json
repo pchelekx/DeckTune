@@ -81,5 +81,6 @@
   "estimate": "Thời lượng pin ước tính",
   "tearing": "Cho phép xé hình",
   "shading": "Đổ bóng ở nửa tốc độ",
-  "preset": "Mặc định"
+  "preset": "Mặc định",
+  "conflict": "Đã có tệp khác cùng tên trong Downloads."
 }

@@ -81,5 +81,6 @@
   "estimate": "Tahmini pil ömrü",
   "tearing": "Ekran yırtılmasına izin ver",
   "shading": "Yarı hızda gölgelendirme",
-  "preset": "Varsayılan"
+  "preset": "Varsayılan",
+  "conflict": "Downloads klasöründe aynı adlı başka bir dosya var."
 }

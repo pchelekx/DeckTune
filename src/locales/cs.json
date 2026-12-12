@@ -81,5 +81,6 @@
   "estimate": "Odhad výdrže",
   "tearing": "Povolit trhání obrazu",
   "shading": "Stínování s poloviční frekvencí",
-  "preset": "Výchozí"
+  "preset": "Výchozí",
+  "conflict": "Ve složce Downloads je jiný soubor se stejným názvem."
 }

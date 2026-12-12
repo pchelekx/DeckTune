@@ -81,5 +81,6 @@
   "estimate": "推定駆動時間",
   "tearing": "ティアリングを許可",
   "shading": "ハーフレートシェーディング",
-  "preset": "デフォルト"
+  "preset": "デフォルト",
+  "conflict": "Downloads に同じ名前の別のファイルがあります。"
 }

@@ -81,5 +81,6 @@
   "estimate": "Autonomia stimata",
   "tearing": "Consenti tearing",
   "shading": "Ombreggiatura a frequenza dimezzata",
-  "preset": "Predefinito"
+  "preset": "Predefinito",
+  "conflict": "In Downloads è presente un altro file con lo stesso nome."
 }

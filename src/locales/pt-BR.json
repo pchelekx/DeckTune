@@ -81,5 +81,6 @@
   "estimate": "Duração estimada da bateria",
   "tearing": "Permitir cortes na imagem",
   "shading": "Sombreamento a meia frequência",
-  "preset": "Padrão"
+  "preset": "Padrão",
+  "conflict": "Já existe outro arquivo com esse nome em Downloads."
 }

@@ -81,5 +81,6 @@
   "estimate": "Anslået batteritid",
   "tearing": "Tillad billedrivning",
   "shading": "Skyggelægning ved halv frekvens",
-  "preset": "Standard"
+  "preset": "Standard",
+  "conflict": "Der er en anden fil med samme navn i Downloads."
 }

@@ -81,5 +81,6 @@
   "estimate": "Becsült üzemidő",
   "tearing": "Képtörés engedélyezése",
   "shading": "Árnyalás fél frekvencián",
-  "preset": "Alapértelmezett"
+  "preset": "Alapértelmezett",
+  "conflict": "A Downloads mappában már van egy másik ilyen nevű fájl."
 }

@@ -81,5 +81,6 @@
   "estimate": "Autonomie estimată",
   "tearing": "Permite ruperea imaginii",
   "shading": "Umbrire la jumătate de frecvență",
-  "preset": "Implicit"
+  "preset": "Implicit",
+  "conflict": "Există un alt fișier cu același nume în Downloads."
 }

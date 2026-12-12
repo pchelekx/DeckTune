@@ -81,5 +81,6 @@
   "estimate": "Beräknad batteritid",
   "tearing": "Tillåt bildrivning",
   "shading": "Skuggning med halv frekvens",
-  "preset": "Standard"
+  "preset": "Standard",
+  "conflict": "Det finns en annan fil med samma namn i Downloads."
 }

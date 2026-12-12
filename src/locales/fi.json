@@ -81,5 +81,6 @@
   "estimate": "Arvioitu akunkesto",
   "tearing": "Salli kuvan repeily",
   "shading": "Varjostus puolella taajuudella",
-  "preset": "Oletus"
+  "preset": "Oletus",
+  "conflict": "Downloads-kansiossa on toinen samanniminen tiedosto."
 }

@@ -81,5 +81,6 @@
   "estimate": "Szacowany czas pracy",
   "tearing": "Zezwalaj na rozrywanie obrazu",
   "shading": "Cieniowanie z połową częstotliwości",
-  "preset": "Domyślne"
+  "preset": "Domyślne",
+  "conflict": "W folderze Downloads jest inny plik o tej samej nazwie."
 }

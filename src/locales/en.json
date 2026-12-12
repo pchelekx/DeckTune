@@ -81,5 +81,6 @@
   "estimate": "Estimated battery life",
   "tearing": "Allow tearing",
   "shading": "Half-rate shading",
-  "preset": "Default"
+  "preset": "Default",
+  "conflict": "A different file with this name exists in Downloads."
 }

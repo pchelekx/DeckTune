@@ -81,5 +81,6 @@
   "estimate": "预计续航时间",
   "tearing": "允许画面撕裂",
   "shading": "半速率着色",
-  "preset": "默认"
+  "preset": "默认",
+  "conflict": "Downloads 中已有同名的其他文件。"
 }

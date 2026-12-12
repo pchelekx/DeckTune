@@ -81,5 +81,6 @@
   "estimate": "Anggaran hayat bateri",
   "tearing": "Benarkan koyakan skrin",
   "shading": "Pelorekan separuh kadar",
-  "preset": "Lalai"
+  "preset": "Lalai",
+  "conflict": "Terdapat fail lain dengan nama yang sama dalam Downloads."
 }
