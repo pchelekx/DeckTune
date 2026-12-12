@@ -8,6 +8,8 @@
   <a href="https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.0 beta ZIP"></a>
 </p>
 
+**AI disclosure** · OpenAI Codex generated most of DeckTune’s code and helped write the documentation.
+
 ## Get started
 
 1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip) to your Deck. Keep the ZIP intact.
