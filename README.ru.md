@@ -8,7 +8,7 @@
   <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.1 бета в ZIP"></a>
 </p>
 
-<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">Все версии</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
+<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">Все версии</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
 Использовался ИИ.
 
@@ -67,6 +67,10 @@ node test_privacy.mjs
 python -m unittest
 ```
 
-Команда `node live.mjs` проверяет резервное подключение через интернет. Для установки поместите в ZIP папку `DeckTune/` с файлами `main.py`, `plugin.json`, `package.json` и `dist/index.js`.
+Команда `node live.mjs` проверяет резервное подключение через интернет. Для установки поместите в ZIP папку `DeckTune/` с файлами `main.py`, `plugin.json`, `package.json`, `dist/index.js`, `LICENSE` и `THIRD_PARTY_NOTICES.txt`.
 
 [Сообщить об ошибке](https://github.com/pchelekx/DeckTune/issues/new) · Укажите App ID игры, модель Steam Deck, версию плагина и статус источников в разделе «Сеть».
+
+## Лицензия
+
+Код DeckTune распространяется по [GNU GPL версии 3](LICENSE) (GPL-3.0-only). Для [сторонних компонентов](THIRD_PARTY_NOTICES.txt) действуют их собственные лицензии.

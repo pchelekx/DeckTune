@@ -8,7 +8,7 @@
   <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.1 beta ZIP"></a>
 </p>
 
-<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
+<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
 AI was used.
 
@@ -67,6 +67,10 @@ node test_privacy.mjs
 python -m unittest
 ```
 
-Run `node live.mjs` to test the online fallback. Package `main.py`, `plugin.json`, `package.json` and `dist/index.js` under a single `DeckTune/` directory in the ZIP.
+Run `node live.mjs` to test the online fallback. Package `main.py`, `plugin.json`, `package.json`, `dist/index.js`, `LICENSE` and `THIRD_PARTY_NOTICES.txt` under a single `DeckTune/` directory in the ZIP.
 
 [Report a bug](https://github.com/pchelekx/DeckTune/issues/new) · Include the Steam App ID, Deck model, plugin version and network status.
+
+## License
+
+DeckTune code is licensed under the [GNU GPL version 3](LICENSE) (GPL-3.0-only). [Third-party components](THIRD_PARTY_NOTICES.txt) retain their respective licenses.
