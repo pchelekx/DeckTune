@@ -3,7 +3,7 @@ import {checkUpdates,releases} from "./updates";
 import {catalog} from "./locales";
 import {languages, type Lang,readChoice, fallback, steamLanguage, translate, type Choice} from "./language";
 import {reportForm} from "./verified";
-import { DropdownItem, Focusable, ButtonItem, PanelSection, PanelSectionRow, Navigation, Router } from "@decky/ui";
+import { DialogButton, DropdownItem, Focusable, ButtonItem, PanelSection, PanelSectionRow, Navigation, Router } from "@decky/ui";
 import { callable, definePlugin, toaster, fetchNoCors } from "@decky/api";
 import { useEffect, useState } from "react";
 import { FaSlidersH } from "react-icons/fa";
@@ -200,20 +200,20 @@ function metric(icon:string,label:string,value:string,green=false){
     <div style={{display:"flex",alignItems:"center",gap:4,fontSize:12,color:"#c0d0de",flexWrap:"wrap"}}>
       <svg width="17" height="17" viewBox="0 0 21 21" fill="none" stroke={green?"#84e1c2":"#6ac9ff"} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={icon}/></svg>
       {label}</div>
-    <div style={{fontSize:value.length>10?14:16,fontWeight:700,marginTop:4,fontVariantNumeric:"tabular-nums"}}>{value}</div>
+    <div style={{fontSize:value.length>8?14:16,fontWeight:700,marginTop:4,fontVariantNumeric:"tabular-nums"}}>{value}</div>
   </div>
 }
 function card(r:Report,full=false){
   const fps=r.fpsLabel?.replace(/ *fps$/i,"")||String(r.fps||"—");
-  const battery=t(r.battery)||"—";
-  return <div className="dt-card" style={{background:"#223242",borderRadius:6,padding:"11px 12px",color:"#f4f8fc",
+  const battery=(t(r.battery)||"—").replace(/ (00 мин|00 min)$/,"");
+  return <div className="dt-card" style={{background:"#223242",borderRadius:6,padding:"10px 11px",color:"#f4f8fc",
     textAlign:"start",whiteSpace:"normal",lineHeight:1.35,overflowWrap:"anywhere",boxSizing:"border-box",width:"100%"}}>
     <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap",fontSize:13}}>
       {badge(r.model)}
       <b dir="auto" style={{flex:"1 1 44px",minWidth:0,overflow:"hidden",whiteSpace:full?"normal":"nowrap",textOverflow:"ellipsis"}}>{(r.title==="Рекомендации редакции"?"SteamDeckHQ":r.title)||"—"}</b>
       <span style={{color:"#b9c9d8",fontSize:12}}>{r.source}</span>
     </div>
-    <div style={{display:"grid",gridTemplateColumns:"minmax(0,0.86fr) minmax(0,0.9fr) minmax(0,1.34fr)",gap:6,borderTop:"1px solid #ffffff24",marginTop:9,paddingTop:10}}>
+    <div style={{display:"grid",gridTemplateColumns:"minmax(0,0.74fr) minmax(0,0.85fr) minmax(0,1.41fr)",gap:6,borderTop:"1px solid #ffffff24",marginTop:8,paddingTop:8}}>
       {metric("M2 3H18V14H2ZM6 18H14M10 14V18","FPS",fps)}
       {metric("M12 1L4 12H10L8 20L17 8H11Z","TDP",power(r.tdp))}
       {metric("M1 5H17V16H1ZM20 9V12M5 8V13M9 8V13M13 8V13",L().battery,battery,true)}
@@ -232,11 +232,52 @@ function action(label:React.ReactNode,fn:()=>void,key?:string){
 function open(url:string){
   Navigation.NavigateToExternalWeb(url);
 }
+// Decky renders the sticky title outside the plugin content.
+const panelCss=`
+  :has(> .decktune-title) {
+    background: #171d25 !important;
+    z-index: 20;
+    min-height: 48px;
+    flex-shrink: 0;
+    align-items: center;
+    box-shadow: 0 1px 0 #ffffff17, 0 4px 8px #0002;
+  }
+  .decktune-ui {isolation:isolate; min-width:0}
+  .decktune-ui button {white-space:normal;overflow-wrap:anywhere;height:auto}
+  .decktune-ui :is(button,[tabindex]) {scroll-margin-top:64px}
+  .decktune-ui .dt-report {
+    display:block!important;box-sizing:border-box;width:100%!important;
+    height:auto!important;min-height:0!important;min-width:0!important;
+    padding:0!important;margin:4px 0!important;border:0!important;
+    border-radius:6px!important;background:transparent!important;
+    box-shadow:none!important;text-shadow:none!important;
+  }
+  .decktune-ui .dt-report:is(:focus,:focus-visible,.gpfocus,:hover) .dt-card,
+  .decktune-ui .dt-report:focus-within .dt-card {
+    box-shadow:inset 0 0 0 2px #6ac9ff;background:#263e53!important;
+  }
+`;
+function keepFocusVisible(e:React.FocusEvent<HTMLDivElement>){
+  const root=e.currentTarget, target=e.target as HTMLElement;
+  const title=root.ownerDocument.querySelector(".decktune-title")?.parentElement;
+  if(!title)return;
+  requestAnimationFrame(()=>{
+    if(!root.isConnected || !target.matches(":focus-within"))return;
+    const edge=title.getBoundingClientRect().bottom+8;
+    const top=target.getBoundingClientRect().top;
+    for(let parent=root.parentElement;parent && parent!==document.body;parent=parent.parentElement){
+      if(parent.scrollHeight<=parent.clientHeight || !/auto|scroll/.test(getComputedStyle(parent).overflowY))continue;
+      if(root.querySelector("button")===target)parent.scrollTop=0;
+      else if(top<edge)parent.scrollTop-=edge-top;
+      break;
+    }
+  });
+}
 function Content(){
   const [s,set] = useState(state);
   useEffect(()=>{listeners.add(set);set(state);panelLookup();return ()=>{listeners.delete(set)}},[]);
-  return <div dir={lang()==="ar"?"rtl":"ltr"} lang={lang()} className="decktune-ui">
-    <style>{".decktune-ui button{white-space:normal;overflow-wrap:anywhere;height:auto}.decktune-ui button:focus .dt-card,.decktune-ui .gpfocus .dt-card,.dt-card:hover{outline:2px solid #6ac9ff;background:#263e53!important}"}</style>
+  return <div dir={lang()==="ar"?"rtl":"ltr"} lang={lang()} className="decktune-ui" onFocusCapture={keepFocusVisible}>
+    <style>{panelCss}</style>
     <Game key={s.id} s={s}/></div>;
 }
 function Game({s}:{s:State}){
@@ -310,7 +351,10 @@ function Game({s}:{s:State}){
     {!!s.errors.length && <PanelSectionRow>{l.error+" · "+l.settings+" → "+l.network}</PanelSectionRow>}
     {!s.busy && !rows.length && !s.errors.length && <PanelSectionRow>{l.empty}</PanelSectionRow>}
     {!s.busy && action("+ "+l.report,()=>post(true))}
-    {rows.slice(0,limit).map((r,i)=>action(card(r),()=>select(r),r.url+String(i)))}
+    {rows.slice(0,limit).map((r,i)=><PanelSectionRow key={r.url+String(i)}>
+      <DialogButton className="dt-report" style={{padding:0,width:"100%",minWidth:0,height:"auto"}}
+        onClick={()=>select(r)}>{card(r)}</DialogButton>
+    </PanelSectionRow>)}
     {rows.length>limit && action(l.more,()=>more(limit+10))}
     {!s.busy && action(l.refresh,()=>void lookup(s.id,s.game,true))}
   </PanelSection></>;
@@ -319,9 +363,7 @@ export default definePlugin(()=>{
   void steamLanguage().then(detected=>update({detected}));
   void device().then(model=>update({model})).catch(()=>{});
   const timer = setInterval(poll,1500);
-  return {name:"DeckTune",titleView:<span style={{display:"flex",alignItems:"center",gap:9}}><Mark/>DeckTune</span>,icon:<FaSlidersH/>,content:<Content/>,
+  return {name:"DeckTune",titleView:<span className="decktune-title" style={{display:"flex",alignItems:"center",gap:9}}><Mark/>DeckTune</span>,icon:<FaSlidersH/>,content:<Content/>,
     onDismount(){clearInterval(timer);updateRequest?.abort();updateRequest=undefined;active?.abort();sequence++;listeners.clear();}
   };
 });
-
-
