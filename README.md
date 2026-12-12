@@ -1,55 +1,65 @@
-<p align="center"><img src="assets/logo/DeckTune-256.png" width="128" height="128" alt="DeckTune"></p>
+<p align="center">
+  <img src="assets/logo/DeckTune-256.png" width="104" height="104" alt="DeckTune">
+</p>
+<h1 align="center">DeckTune</h1>
+<p align="center">Compare FPS, battery life and TDP limits for the game running on your Steam Deck.</p>
+<p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
+<p align="center">
+  <a href="https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.0 beta ZIP"></a>
+</p>
 
-# DeckTune 0.4.0 · бета
+## Get started
 
-## Установка
+1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip) to your Deck. Keep the ZIP intact.
+2. In Gaming Mode, press **••• → Decky → ⚙**. Enable Decky’s developer mode.
+3. Under **Developer**, select **Install Plugin from ZIP File** and choose the downloaded file.
+4. Launch a Steam game, then open **••• → Decky → DeckTune**. Press **A** on a profile to see the full settings.
 
-1. Скопируйте DeckTune-0.4.0.zip в Downloads на Steam Deck. Не распаковывайте его.
-2. В игровом режиме откройте «…» → Decky → шестерёнка. Включите режим разработчика Decky.
-3. В разделе Developer выберите Install Plugin from ZIP File и укажите архив.
-4. Запустите игру Steam. Через несколько секунд откройте «…» → Decky → DeckTune.
+> **Beta** · Automated tests pass. Testing on physical Steam Deck hardware is still pending. Apply settings manually in SteamOS and the game’s graphics menu.
 
-## Настройки / Settings
+## Choose a profile
 
-Кнопка «⚙ Настройки» доступна и без запущенной игры. Нажатие на «Язык» циклически переключает «Как в Steam», «Русский», «English». По умолчанию язык определяется при каждом запуске плагина через SteamClient.Settings.GetCurrentLanguage(). Если Steam не ответил, используется язык страницы или браузера. Для остальных языков выбран английский. Тексты авторов остаются на языке источника.
+DeckTune shows your model first. Use **Sort** to prioritize battery life, FPS, OLED or LCD. Orange labels identify OLED reports and blue labels identify LCD reports. If a source omits the model, DeckTune leaves it unspecified.
 
-Здесь же можно отключить уведомления о запуске, выбрать начальную сортировку и изменить подключение. Настройки сохраняются в localStorage интерфейса Steam на этом устройстве. После очистки хранилища восстановятся исходные параметры.
+| Source | Reading the card |
+| --- | --- |
+| [ShareDeck](https://sharedeck.games/) | Average FPS when available, otherwise the frame limit. Battery life is estimated from power draw. |
+| [SteamDeckHQ](https://steamdeckhq.com/) | Editorial presets with target FPS, graphics options and reported battery life when available. |
+| [Deck Verified Games](https://deckverified.games/) | Community reports with target FPS ranges. DeckTune filters the first 50 open GitHub search results by Steam App ID and device. |
 
-Open ⚙ Settings even when no game is running. Select Language to cycle through Match Steam, Русский and English. Other Steam languages use English. Launch notifications, default sorting and network mode can also be changed here.
+**TDP and battery life** · A player might set a 10 W TDP limit while the whole Deck draws 15 W. At that draw, a 50 Wh OLED battery would last about 3 h 20 min. Estimates marked **≈** use 50 Wh for OLED and 40 Wh for LCD. Battery health, brightness and the scene can change the result.
 
-## Профили
+## Settings
 
-Кнопка «Порядок» переключает пять вариантов сортировки. По умолчанию первыми идут профили вашей модели. Нажмите A на карточке для просмотра подробностей. Вносите изменения вручную в профиль игры SteamOS и в меню графики игры. DeckTune не меняет параметры питания и частоты.
+Open **⚙ Settings** even when no game is running. Choose **Match Steam**, **English** or **Русский**, toggle launch notifications and set the default sort order. Other Steam languages fall back to English. Reports stay in their original language. Preferences are saved in Steam UI storage on this device.
 
-ShareDeck сообщает средний FPS, если доступен, иначе показывается лимит. Время с ≈ вычисляется по полной мощности и номинальной ёмкости 40 Вт·ч для LCD или 50 Вт·ч для OLED. SteamDeckHQ обычно сообщает целевой FPS и диапазон автономности. Для сортировки используется начало диапазона. Модель и частоты отображаются только при наличии данных. Текст авторов остаётся на языке оригинала.
+### Network and privacy
 
-## Deck Verified Games
+Launching a Steam game triggers a lookup by App ID. **Auto** tries each source directly and retries failed requests through [Jina Reader](https://jina.ai/reader/). **Via Jina** uses the relay for all three sources. **Direct** skips it. Jina can see your IP and the requested URL including the App ID. Sign-in, report submission and battery readings never go through Jina.
 
-Поиск по App ID в первых 50 открытых результатах GitHub Issues репозитория DeckSettings/game-reports-steamos. Плагин сверяет App ID и оставляет только Steam Deck. Для сортировки используется начало целевого диапазона FPS или его граница. Автономность оценивается по среднему расходу. Лимит TDP берётся из отдельного поля.
+If profiles are missing, check **Settings → Network** for the App ID and each source’s status. HTTP 403 means access was denied. For HTTP 429, wait before refreshing. Other sources can still return profiles. Non-Steam shortcuts are unsupported.
 
-## Публикация
+## Share your settings
 
-Если ShareDeck недоступен, выберите «Мой отчёт» → «Отчёт через GitHub». Плагин открывает официальную форму Deck Verified Games с параметрами игры. Войдите в GitHub, проверьте заполнение полей, выберите точную модель LCD при необходимости и заполните обязательные поля. После входа может понадобиться повторное открытие формы. Публикация публичная, проверьте текст перед отправкой. После индексации GitHub нажмите «Обновить». Отчёт не дублируется в ShareDeck.
+Open **My report → Measure power draw** while unplugged. Take several readings during gameplay. Pick a destination and review the public report before submitting.
 
-Режим Jina работает только для чтения. Вход и отправка форм требуют прямого доступа к соответствующему сервису.
+- **Report via GitHub** opens the Deck Verified Games form. Check the game, App ID and exact Deck model.
+- **Report on ShareDeck** opens ShareDeck’s form. Sign in through Steam first. ShareDeck may require a public library and Steam ownership.
 
-Откройте «Мой отчёт» и проверьте расход без подключения питания. Показание мгновенное, повторите замер в нескольких сценах. Войдите в ShareDeck через Steam и вернитесь к «Добавить отчёт». Если сайт откроет главную, найдите игру на сайте после входа. Для публикации ShareDeck может требовать видимую библиотеку и наличие игры в аккаунте. Проверьте условия и видимость данных перед публикацией. Внесите параметры на сайте вручную. Вернитесь в плагин и нажмите «Обновить».
+Both forms require direct access. Refresh DeckTune after the report is indexed.
 
-## Подключение
+## Development
 
-Установите 0.4.0 поверх старой версии. Проверьте номер в разделе «Сеть». Кнопка «Подключение» переключает режим и повторяет запрос для текущей игры. Выбор сохраняется в Steam UI, если доступно локальное хранилище.
+Use Node.js 24, pnpm 11 and Python 3.
 
-- Авто. Для каждого сайта отдельно сначала прямой запрос (до 6,5 с), при ошибке повтор через https://r.jina.ai/ (до 15 с). Пустой корректный ответ не считается ошибкой.
-- Через Jina. Все три запроса сразу идут через посредника.
-- Напрямую. Без посредника.
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node test_ui.mjs
+node test_settings.mjs
+python -m unittest
+```
 
-При использовании Jina сервису доступны IP и публичный адрес запроса с App ID. Через него не проходят авторизация, публикация или показания устройства. У посредника возможны кеширование, ограничения частоты и перебои. Доступность из конкретной сети не гарантируется. Если запрос не проходит, проверьте строки состояния каждого сайта, App ID и выбранный режим. HTTP 403 означает отказ, 429 — лимит запросов. При ошибке одного источника результаты остальных остаются доступны. На Deck требуется актуальный Decky с fetchNoCors.
+Run `node live.mjs` to test the online fallback. Package `main.py`, `plugin.json`, `package.json` and `dist/index.js` under a single `DeckTune/` directory in the ZIP.
 
-## Ограничения
-
-Проверка запуска каждые 1,5 с. App ID передаётся sharedeck.games, steamdeckhq.com и api.github.com автоматически, встроенной базы профилей нет. Замеры и модель остаются локально. Позиция уведомления зависит от SteamOS. Для сторонних ярлыков поиск не предусмотрен. Доступность и формат ответов сторонних сайтов могут меняться. Проверка на физическом Deck ещё нужна.
-
-## Сборка из исходников
-
-Node.js 24 и pnpm 11. Выполните pnpm install --frozen-lockfile, pnpm build, node test_ui.mjs, node test_settings.mjs и python -m unittest. Для проверки реального резервного сервиса запустите node live.mjs. В установочный ZIP включите папку DeckTune с main.py, plugin.json, package.json и dist/index.js.
-
+[Report a bug](https://github.com/pchelekx/DeckTune/issues/new) · Include the Steam App ID, Deck model, plugin version and network status.
