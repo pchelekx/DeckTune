@@ -68,19 +68,22 @@ async function lookup(id:string,game:string,refresh=false) {
     return;
   }
   update({checked:true});
+  let announced=false;
+  function announce(body:string){
+    if(announced || refresh || !state.notify || sequence!==request)return;
+    announced=true;
+    toaster.toast({title:"DeckTune · "+game,body,duration:5500,playSound:false,showToast:true});
+  }
   let data:Results;
   try { data = await lookupOnline(id,state.relay?state.mode:2,fetchNoCors,partial=>{
     if(request===sequence) update(partial);
+    if(partial.rows.length)announce(L().found);
   },state.enabled,active.signal); }
   catch { data = {rows:[],errors:["Ошибка DeckTune"],status:[]}; }
   if(request !== sequence) return;
   update({...data,busy:false});
-  if(!refresh && state.notify) toaster.toast({
-    title:"DeckTune · "+game,
-    body:data.rows.length ? L().found+" · "+data.rows.length :
-      data.errors.length ? L().network+" · "+L().error : L().empty+" · "+L().report,
-    duration:5500, playSound:false
-  });
+  announce(data.rows.length ? L().found :
+    data.errors.length ? L().network+" · "+L().error : L().empty+" · "+L().report);
 }
 
 function poll(){
@@ -143,8 +146,25 @@ function settingsPanel(s:State,back:()=>void){
     <PanelSectionRow><DropdownItem label={l.language} menuLabel={l.language} layout="below" selectedOption={s.choice}
       rgOptions={[{data:"auto",label:l.match+" ("+s.detected.toUpperCase()+")"},...languages.map(data=>({data,label:catalog[data].name}))]}
       onChange={({data})=>{save("language",data);update({choice:data})}}/></PanelSectionRow>
-    {action(l.notifications+" · "+(s.notify?l.on:l.off),()=>{
-      save("notify",s.notify?"off":"on");update({notify:!s.notify});
+    <PanelSectionRow><div style={{fontSize:13,lineHeight:1.45}}>
+      <strong>{l.launch} · {l.search} + {l.notifications}</strong>
+      <p>{s.enabled.length?l.recipients+" · "+s.enabled.join(", ")+(s.mode!==2?" · Jina":""):l.enable}</p>
+    </div></PanelSectionRow>
+    {s.enabled.length>0 && action(l.notifications+" · "+(s.search==="launch" && s.notify?l.on:l.off),()=>{
+      if(s.search==="launch" && s.notify){
+        save("notify","off");update({notify:false});
+        const previous=readSetting("beforeAlerts");
+        if(previous==="panel" || previous==="manual"){
+          resetSearch();save("search",previous);update({search:previous});
+          save("beforeAlerts","");
+        }
+        return;
+      }
+      if(s.search!=="launch"){
+        save("beforeAlerts",s.search);save("search","launch");
+      }
+      save("notify","on");update({notify:true,search:"launch"});
+      if(s.id)void lookup(s.id,s.game);
     })}
     {sortMenu(l.defaultSort,s.initialSort,initialSort=>{save("sort",String(initialSort));update({initialSort})})}
     {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
@@ -155,7 +175,9 @@ function networkPanel(s:State){
   return <PanelSection title={l.network+(s.id?" · ID "+s.id:"")}>
     {action(l.search+" · "+t(searchNames[s.search]),()=>{
       const search=nextSearch[s.search];
+      save("beforeAlerts","");
       resetSearch();save("search",search);update({search});
+      if(search==="launch" && s.id)void lookup(s.id,s.game);
     })}
     <PanelSectionRow><p style={{fontSize:13}}>{l.recipients} · {s.enabled.join(", ")||"—"}{s.mode!==2 && s.enabled.length>0?" · Jina":""}</p></PanelSectionRow>
     {sourceNames.map(name=>action(name+" · "+(s.enabled.includes(name)?l.on:l.off),()=>{

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {lookupOnline} from "./src/network.ts";
-const calls=[];
+const calls=[],toasts=[];
 const store=new Map([["decktune.mode","0"]]);
 globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 globalThis.SteamClient={Settings:{GetCurrentLanguage:async()=>"english"}};
@@ -12,7 +12,7 @@ async function network(url,init){
   return new Response("blocked",{status:403});
 }
 globalThis.window={__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit:{
- connect:()=>({_version:3,callable:()=>async()=>"OLED",fetchNoCors:network,toaster:{toast:()=>{}}})}};
+ connect:()=>({_version:3,callable:()=>async()=>"OLED",fetchNoCors:network,toaster:{toast:m=>toasts.push(m)}})}};
 const jsx=(type,props)=>({type,props});
 globalThis.SP_JSX={jsx,jsxs:jsx};
 let slots=[],n=0;
@@ -71,3 +71,20 @@ let count=0;
 await lookupOnline("1",0,async()=>{count++;ctl.abort();throw Error()},()=>{},["ShareDeck"],ctl.signal);
 assert.equal(count,1);
 console.log("Manual defaults, panel search, per-site controls, consent, revocation and stream limits OK");
+
+store.clear();calls.length=0;
+const c=await boot(3);
+c.click("Settings");c.click("Notifications · Off");await wait();
+assert.equal(toasts.length,1);
+assert(toasts[0].showToast);
+assert.equal(calls.length,3);
+assert(!calls.some(c=>c.url.includes("jina.ai")));
+c.click("Allow Jina");c.stop();calls.length=0;
+const d=await boot(4);
+assert.equal(calls.filter(c=>c.url.includes("jina.ai")).length,3);
+DFL.Router.MainRunningApp={appid:222,display_name:"Other"};
+tick();await wait();tick();await wait();
+assert.equal(calls.filter(c=>c.url.includes("jina.ai")).length,6);
+assert.equal(toasts.length,3);
+d.stop();
+console.log("Direct launch alerts and one-time relay consent across restart and game change OK");
