@@ -1,7 +1,15 @@
 name: Release DeckTune
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag
+        required: true
+        type: string
   push:
     tags: ['v*']
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 permissions:
   contents: read
 jobs:
@@ -10,6 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -22,7 +31,7 @@ jobs:
           node test_ui.mjs
           node test_settings.mjs
           python3 -m unittest
-          python3 package_release.py "$GITHUB_REF_NAME"
+          python3 package_release.py "$RELEASE_TAG"
       - uses: actions/upload-artifact@v7
         with:
           name: package
@@ -42,6 +51,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          args=(--verify-tag --title "DeckTune $GITHUB_REF_NAME" --generate-notes)
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" DeckTune.zip "${args[@]}"
+          args=(--verify-tag --title "DeckTune $RELEASE_TAG" --generate-notes)
+          if [[ "$RELEASE_TAG" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" DeckTune.zip "${args[@]}"
