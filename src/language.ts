@@ -21,6 +21,11 @@ export async function steamLanguage(){
 }
 
 const english:Record<string,string>={
+"Обновления":"Updates","Проверить обновления":"Check for updates","Проверяем…":"Checking…",
+"Доступна версия":"Update available","Новых версий нет":"No updates available",
+"Не удалось проверить обновления":"Could not check for updates","Скачать ZIP":"Download ZIP",
+"Открыть релизы":"View releases","Установите ZIP через Developer в Decky без распаковки.":"Install the unopened ZIP under Developer in Decky.",
+"Проверка вручную через GitHub. Видно ваш IP, App ID не передаётся.":"Manual check via GitHub. GitHub sees your IP. No game ID is sent.",
 "Слишком большой ответ":"Response too large","Вручную":"Manual","При открытии":"On panel open","При запуске игры":"On game launch",
 "Выбранные сайты получают ваш IP и App ID. По умолчанию поиск запускается кнопкой.":"Selected sites receive your IP and App ID. Searches are manual by default.",
 "Поиск":"Search","Разрешить Jina":"Allow Jina","Запретить Jina":"Disable Jina","Найти настройки":"Find profiles",

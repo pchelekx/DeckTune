@@ -13,7 +13,7 @@ const sources = {
 type Source=keyof typeof sources;
 export const sourceNames=Object.keys(sources) as Source[];
 const MAX_BYTES=4_000_000;
-async function readLimited(response:Response){
+export async function readLimited(response:Response){
   const reader=response.body?.getReader();
   if(!reader) throw Error("Missing stream");
   let remaining=MAX_BYTES;
@@ -30,7 +30,7 @@ async function readLimited(response:Response){
     }
   }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
 }
-type Fetcher=(url:string,init:RequestInit & {excludedHeaders:string[]})=>Promise<Response>;
+export type Fetcher=(url:string,init:RequestInit & {excludedHeaders:string[]})=>Promise<Response>;
 const num=(v:unknown)=>{
   const n=typeof v==="string" || typeof v==="number"?parseFloat(String(v)):0;
   return Number.isFinite(n)&&n>0?n:0;

@@ -1,4 +1,6 @@
-# DeckTune 0.4.1 · Privacy
+# DeckTune 0.4.2 · Privacy
+
+**Updates** — Selecting Check for updates sends a direct request to api.github.com, independent of profile search settings. GitHub sees your IP and request time. The game ID and installed version are omitted. Comparison happens locally.
 
 **Default after installation or upgrade** — manual search, direct access, no Jina. Game detection runs locally. No profile request is sent until you select **Find profiles** or enable another search mode in **Settings → Network**. Panel mode searches on opening the panel for a game without loaded results. Launch mode looks up games in the background. Notifications only control the pop-up.
 
@@ -8,6 +10,8 @@
 - Battery readings and device detection are local. Selecting the GitHub report button sends game title, App ID, launcher and, for OLED, model in the form URL even before submission. The ShareDeck form URL includes App ID. These actions open external pages directly, independently of search preferences. Browser history may retain URLs. Sign-in is handled by the external sites. Published reports can identify your account.
 
 # Конфиденциальность
+
+**Обновления** — кнопка проверки отправляет прямой запрос на api.github.com независимо от настроек поиска профилей. GitHub видит IP и время запроса. App ID и установленная версия не передаются. Сравнение версий выполняется локально.
 
 **После установки или обновления** включён ручной поиск напрямую без Jina. Игра определяется локально. Запросов за профилями не будет до нажатия «Найти настройки» или смены режима в разделе «Настройки → Сеть». Режим «При открытии» ищет профили при открытии панели для игры без загруженных результатов. Режим «При запуске игры» выполняет поиск в фоне. Переключатель уведомлений управляет только всплывающим сообщением.
 

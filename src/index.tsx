@@ -1,3 +1,5 @@
+import pkg from "../package.json";
+import {checkUpdates,download,releases} from "./updates";
 import {readChoice, fallback, steamLanguage, translate, type Choice} from "./language";
 import {reportForm} from "./verified";
 import { Focusable, ButtonItem, PanelSection, PanelSectionRow, Navigation, Router } from "@decky/ui";
@@ -6,6 +8,8 @@ import { useEffect, useState } from "react";
 import { FaSlidersH } from "react-icons/fa";
 
 import { lookupOnline, sourceNames, modes, type Results, type Report } from "./network";
+const installedTag="v"+pkg.version+(pkg.releaseChannel?"-"+pkg.releaseChannel:"");
+let updateRequest:AbortController|undefined;
 type Search="manual"|"panel"|"launch";
 const searchNames={manual:"Вручную",panel:"При открытии",launch:"При запуске игры"};
 const nextSearch={manual:"panel",panel:"launch",launch:"manual"} as const;
@@ -13,7 +17,7 @@ function readSearch():Search{
   const v=readSetting("search");
   return v==="launch" || v==="panel"?v:"manual";
 }
-type State = Results & {search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:string; notify:boolean; initialSort:number; saveFailed:boolean};
+type State = Results & {release?:string; search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:string; notify:boolean; initialSort:number; saveFailed:boolean};
 
 const device = callable<[],string>("device");
 const sample = callable<[],string>("sample");
@@ -84,6 +88,32 @@ function poll(){
   if (state.id !== id) void lookup(id,app?.display_name || id);
 }
 
+async function checkRelease(){
+  if(updateRequest)return;
+  const ctl=new AbortController();
+  updateRequest=ctl;
+  update({release:"pending"});
+  try{
+    const tag=await checkUpdates(installedTag,fetchNoCors,ctl);
+    if(updateRequest===ctl) update({release:tag||"current"});
+  }catch{
+    if(updateRequest===ctl) update({release:"failed"});
+  }finally{if(updateRequest===ctl)updateRequest=undefined}
+}
+function updatePanel(s:State){
+  const tag=s.release?.startsWith("v")?s.release:"";
+  return <PanelSection title={t("Обновления")+" · "+installedTag}>
+    <PanelSectionRow><div style={{fontSize:13,lineHeight:1.5}}>
+      {t("Проверка вручную через GitHub. Видно ваш IP, App ID не передаётся.")}
+      {s.release && <p>{tag?t("Доступна версия")+" "+tag:
+        t(s.release==="pending"?"Проверяем…":s.release==="current"?"Новых версий нет":"Не удалось проверить обновления")}</p>}
+    </div></PanelSectionRow>
+    {s.release!=="pending" && action(t("Проверить обновления"),()=>void checkRelease())}
+    {tag && action(t("Скачать ZIP")+" ↗",()=>open(download(tag)))}
+    {tag && <PanelSectionRow>{t("Установите ZIP через Developer в Decky без распаковки.")}</PanelSectionRow>}
+    {(tag||s.release==="failed") && action(t("Открыть релизы")+" ↗",()=>open(tag?releases+"/tag/"+tag:releases))}
+  </PanelSection>
+}
 function settingsPanel(s:State,back:()=>void){
   const next=({auto:"ru",ru:"en",en:"auto"} as const)[s.choice];
   const language=s.choice==="auto"?t("Как в Steam")+" ("+s.detected.toUpperCase()+")":s.choice==="ru"?"Русский":"English";
@@ -98,10 +128,10 @@ function settingsPanel(s:State,back:()=>void){
       save("sort",String(initialSort));update({initialSort});
     })}
     {s.saveFailed && <PanelSectionRow>{t("Не удалось сохранить выбор")}</PanelSectionRow>}
-  </PanelSection>{networkPanel(s)}</>;
+  </PanelSection>{updatePanel(s)}{networkPanel(s)}</>;
 }
 function networkPanel(s:State){
-  return <PanelSection title={t("Сеть")+" · 0.4.1"+(s.id?" · ID "+s.id:"")}>
+  return <PanelSection title={t("Сеть")+(s.id?" · ID "+s.id:"")}>
     <PanelSectionRow><p style={{fontSize:13}}>{t("Выбранные сайты получают ваш IP и App ID. По умолчанию поиск запускается кнопкой.")}</p></PanelSectionRow>
     {action(t("Поиск")+" · "+t(searchNames[s.search]),()=>{
       const search=nextSearch[s.search];
@@ -233,7 +263,7 @@ export default definePlugin(()=>{
   void device().then(model=>update({model})).catch(()=>{});
   const timer = setInterval(poll,1500);
   return {name:"DeckTune",titleView:<>DeckTune</>,icon:<FaSlidersH/>,content:<Content/>,
-    onDismount(){clearInterval(timer);active?.abort();sequence++;listeners.clear();}
+    onDismount(){clearInterval(timer);updateRequest?.abort();updateRequest=undefined;active?.abort();sequence++;listeners.clear();}
   };
 });
 

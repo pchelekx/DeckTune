@@ -5,7 +5,7 @@
 <p align="center">Compare FPS, battery life and TDP limits for the game running on your Steam Deck.</p>
 <p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.1 beta ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.2-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.2_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.2 beta ZIP"></a>
 </p>
 
 <p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
@@ -14,7 +14,7 @@ AI was used.
 
 ## Get started
 
-1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.1](https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip) to your Deck. Keep the ZIP intact.
+1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.2](https://github.com/pchelekx/DeckTune/releases/download/v0.4.2-beta/DeckTune.zip) to your Deck. Keep the ZIP intact.
 2. In Gaming Mode, press **••• → Decky → ⚙**. Enable Decky’s developer mode.
 3. Under **Developer**, select **Install Plugin from ZIP File** and choose the downloaded file.
 4. Launch a Steam game, then open **••• → Decky → DeckTune**. Select **Find profiles**. Press **A** on a profile to see the full settings.
@@ -36,6 +36,10 @@ DeckTune shows your model first. Use **Sort** to prioritize battery life, FPS, O
 ## Settings
 
 Open **⚙ Settings** even when no game is running. Choose **Match Steam**, **English** or **Русский**, toggle launch notifications and set the default sort order. Other Steam languages fall back to English. Reports stay in their original language. Preferences are saved in Steam UI storage on this device.
+
+### Updates
+
+Choose **Settings → Updates → Check for updates**. This manual check requests public releases directly from GitHub without the game ID. Beta builds check both beta and stable releases. Stable builds check stable releases only. When an update is available, download **DeckTune.zip** and install it through **Developer → Install Plugin from ZIP File**.
 
 ### Network and privacy
 
@@ -64,6 +68,7 @@ pnpm build
 node test_ui.mjs
 node test_settings.mjs
 node test_privacy.mjs
+node test_updates.mjs
 python -m unittest
 ```
 

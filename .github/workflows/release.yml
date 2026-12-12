@@ -32,6 +32,7 @@ jobs:
           node test_ui.mjs
           node test_settings.mjs
           node test_privacy.mjs
+          node test_updates.mjs
           python3 -m unittest
           python3 package_release.py "$RELEASE_TAG"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

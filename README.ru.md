@@ -5,7 +5,7 @@
 <p align="center">Сравнивайте FPS, время работы от батареи и лимиты TDP для запущенной игры прямо на Steam Deck.</p>
 <p align="center"><a href="README.md">English</a>　·　<strong>Русский</strong></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.1 бета в ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.2-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.2_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.2 бета в ZIP"></a>
 </p>
 
 <p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">Все версии</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
@@ -14,7 +14,7 @@
 
 ## Установка
 
-1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.1](https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
+1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.2](https://github.com/pchelekx/DeckTune/releases/download/v0.4.2-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
 2. В игровом режиме нажмите **••• → Decky → ⚙**. Включите режим разработчика Decky.
 3. В разделе **Developer** выберите **Install Plugin from ZIP File** и укажите скачанный архив.
 4. Запустите игру Steam и откройте **••• → Decky → DeckTune**. Выберите **«Найти настройки»**. Нажмите **A** на карточке, чтобы посмотреть все настройки.
@@ -36,6 +36,10 @@
 ## Настройки
 
 Раздел **⚙ Настройки** доступен и без запущенной игры. Здесь можно выбрать язык, отключить уведомления при запуске и задать начальную сортировку. По умолчанию включён режим **«Как в Steam»**. Доступны русский и английский, для остальных языков Steam используется английский. Тексты авторов остаются на языке оригинала. Параметры сохраняются в хранилище интерфейса Steam на этом устройстве.
+
+### Обновления
+
+Откройте **Настройки → Обновления → Проверить обновления**. Проверка выполняется только по нажатию. Плагин запрашивает список релизов напрямую у GitHub без App ID. Бета-версии видят новые бета-версии и стабильные выпуски. Стабильные версии предлагают только стабильные выпуски. Если есть обновление, скачайте **DeckTune.zip** и установите его через **Developer → Install Plugin from ZIP File**.
 
 ### Подключение и приватность
 
@@ -64,6 +68,7 @@ pnpm build
 node test_ui.mjs
 node test_settings.mjs
 node test_privacy.mjs
+node test_updates.mjs
 python -m unittest
 ```
 
