@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>DeckTune</title>
+  <rect width="128" height="128" rx="29" fill="#101D2D"/>
+  <path d="M29 27H62a37 37 0 0 1 0 74H29" fill="none" stroke="#F3F8FC" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#57BDF9">
+    <rect x="24" y="47" width="54" height="9" rx="4.5"/>
+    <circle cx="59" cy="51.5" r="9"/>
+    <rect x="24" y="72" width="54" height="9" rx="4.5"/>
+    <circle cx="41" cy="76.5" r="9"/>
+  </g>
+</svg>

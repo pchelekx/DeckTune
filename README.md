@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo/DeckTune-256.png" width="128" height="128" alt="DeckTune"></p>
+
 # DeckTune 0.4.0 · бета
 
 ## Установка
