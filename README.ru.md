@@ -5,14 +5,16 @@
 <p align="center">Сравнивайте FPS, время работы от батареи и лимиты TDP для запущенной игры прямо на Steam Deck.</p>
 <p align="center"><a href="README.md">English</a>　·　<strong>Русский</strong></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.0 бета в ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.0 бета в ZIP"></a>
 </p>
+
+<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">Все версии</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
 Использовался ИИ.
 
 ## Установка
 
-1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip) на Steam Deck. Оставьте архив в формате ZIP.
+1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
 2. В игровом режиме нажмите **••• → Decky → ⚙**. Включите режим разработчика Decky.
 3. В разделе **Developer** выберите **Install Plugin from ZIP File** и укажите скачанный архив.
 4. Запустите игру Steam и откройте **••• → Decky → DeckTune**. Нажмите **A** на карточке, чтобы посмотреть все настройки.

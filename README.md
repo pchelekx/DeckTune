@@ -5,14 +5,16 @@
 <p align="center">Compare FPS, battery life and TDP limits for the game running on your Steam Deck.</p>
 <p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.0 beta ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.0 beta ZIP"></a>
 </p>
+
+<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
 AI was used.
 
 ## Get started
 
-1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip) to your Deck. Keep the ZIP intact.
+1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip) to your Deck. Keep the ZIP intact.
 2. In Gaming Mode, press **••• → Decky → ⚙**. Enable Decky’s developer mode.
 3. Under **Developer**, select **Install Plugin from ZIP File** and choose the downloaded file.
 4. Launch a Steam game, then open **••• → Decky → DeckTune**. Press **A** on a profile to see the full settings.
