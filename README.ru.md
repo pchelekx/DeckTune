@@ -8,8 +8,6 @@
   <a href="https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.0 бета в ZIP"></a>
 </p>
 
-**Использование ИИ** · Большую часть кода DeckTune написал ИИ-ассистент OpenAI Codex. Он также помог подготовить документацию.
-
 ## Установка
 
 1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/raw/refs/heads/main/downloads/DeckTune-0.4.0.zip) на Steam Deck. Оставьте архив в формате ZIP.
