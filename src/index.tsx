@@ -1,8 +1,9 @@
 import pkg from "../package.json";
 import {checkUpdates,download,releases} from "./updates";
-import {readChoice, fallback, steamLanguage, translate, type Choice} from "./language";
+import {catalog} from "./locales";
+import {languages, type Lang,readChoice, fallback, steamLanguage, translate, type Choice} from "./language";
 import {reportForm} from "./verified";
-import { Focusable, ButtonItem, PanelSection, PanelSectionRow, Navigation, Router } from "@decky/ui";
+import { DropdownItem, Focusable, ButtonItem, PanelSection, PanelSectionRow, Navigation, Router } from "@decky/ui";
 import { callable, definePlugin, toaster, fetchNoCors } from "@decky/api";
 import { useEffect, useState } from "react";
 import { FaSlidersH } from "react-icons/fa";
@@ -17,7 +18,7 @@ function readSearch():Search{
   const v=readSetting("search");
   return v==="launch" || v==="panel"?v:"manual";
 }
-type State = Results & {release?:string; search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:string; notify:boolean; initialSort:number; saveFailed:boolean};
+type State = Results & {release?:string; search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:Lang; notify:boolean; initialSort:number; saveFailed:boolean};
 
 const device = callable<[],string>("device");
 const sample = callable<[],string>("sample");
@@ -33,6 +34,8 @@ let state:State = {search:readSearch(),relay:relayAllowed,checked:false,
   enabled:sourceNames.filter(name=>readSetting(name)!=="off"),choice:readChoice(),detected:fallback(),notify:readSetting("notify")!=="off",
   initialSort:[0,1,2,3,4].find(n=>String(n)===readSetting("sort"))??0,saveFailed:false,id:"",game:"",busy:false,status:[],mode:relayAllowed?([0,1,2].find(i=>String(i)===readSetting("mode"))??2):2,model:"",rows:[],errors:[]};
 const listeners = new Set<(s:State)=>void>();
+function lang(){return state.choice==="auto"?state.detected:state.choice}
+function L(){return catalog[lang()]}
 function t(text:string){
   return translate(state.choice==="auto"?state.detected:state.choice,text);
 }
@@ -74,9 +77,8 @@ async function lookup(id:string,game:string,refresh=false) {
   update({...data,busy:false});
   if(!refresh && state.notify) toaster.toast({
     title:"DeckTune · "+game,
-    body:data.rows.length ? t("Есть настройки для этой игры")+" · "+data.rows.length :
-      data.errors.length ? t("Не удалось проверить все источники") :
-      t("Настроек пока нет. Добавьте отчёт в DeckTune"),
+    body:data.rows.length ? L().found+" · "+data.rows.length :
+      data.errors.length ? L().network+" · "+L().error : L().empty+" · "+L().report,
     duration:5500, playSound:false
   });
 }
@@ -102,61 +104,61 @@ async function checkRelease(){
 }
 function updatePanel(s:State){
   const tag=s.release?.startsWith("v")?s.release:"";
-  return <PanelSection title={t("Обновления")+" · "+installedTag}>
+  const l=L();
+  return <PanelSection title={l.updates+" · "+installedTag}>
     <PanelSectionRow><div style={{fontSize:13,lineHeight:1.5}}>
-      {t("Проверка вручную через GitHub. Видно ваш IP, App ID не передаётся.")}
-      {s.release && <p>{tag?t("Доступна версия")+" "+tag:
-        t(s.release==="pending"?"Проверяем…":s.release==="current"?"Новых версий нет":"Не удалось проверить обновления")}</p>}
+      {l.github}
+      {s.release && <p>{tag?l.available+" "+tag:s.release==="pending"?l.checking:s.release==="current"?l.current:l.error}</p>}
     </div></PanelSectionRow>
-    {s.release!=="pending" && action(t("Проверить обновления"),()=>void checkRelease())}
-    {tag && action(t("Скачать ZIP")+" ↗",()=>open(download(tag)))}
-    {tag && <PanelSectionRow>{t("Установите ZIP через Developer в Decky без распаковки.")}</PanelSectionRow>}
-    {(tag||s.release==="failed") && action(t("Открыть релизы")+" ↗",()=>open(tag?releases+"/tag/"+tag:releases))}
+    {s.release!=="pending" && action(l.check,()=>void checkRelease())}
+    {tag && action(l.zip+" ↗",()=>open(download(tag)))}
+    {tag && <PanelSectionRow>{l.install}</PanelSectionRow>}
+    {(tag||s.release==="failed") && action(l.releases+" ↗",()=>open(tag?releases+"/tag/"+tag:releases))}
   </PanelSection>
 }
+function sortMenu(label:string,selected:number,choose:(index:number)=>void){
+  return <PanelSectionRow><DropdownItem layout="below" label={label} menuLabel={label} selectedOption={selected}
+    rgOptions={sorts.map((key,data)=>({data,label:t(key)}))} onChange={v=>choose(v.data)}/></PanelSectionRow>
+}
 function settingsPanel(s:State,back:()=>void){
-  const next=({auto:"ru",ru:"en",en:"auto"} as const)[s.choice];
-  const language=s.choice==="auto"?t("Как в Steam")+" ("+s.detected.toUpperCase()+")":s.choice==="ru"?"Русский":"English";
-  return <><PanelSection title={t("Настройки")}>
-    {action("‹ "+t("Назад"),back)}
-    {action(t("Язык")+" · "+language,()=>{save("language",next);update({choice:next})})}
-    {action(t("Уведомления")+" · "+t(s.notify?"Вкл":"Выкл"),()=>{
+  const l=L();
+  return <><PanelSection title={l.settings}>
+    {action("‹ "+l.back,back)}
+    <PanelSectionRow><DropdownItem label={l.language} menuLabel={l.language} layout="below" selectedOption={s.choice}
+      rgOptions={[{data:"auto",label:l.match+" ("+s.detected.toUpperCase()+")"},...languages.map(data=>({data,label:catalog[data].name}))]}
+      onChange={({data})=>{save("language",data);update({choice:data})}}/></PanelSectionRow>
+    {action(l.notifications+" · "+(s.notify?l.on:l.off),()=>{
       save("notify",s.notify?"off":"on");update({notify:!s.notify});
     })}
-    {action(t("По умолчанию")+" · "+t(sorts[s.initialSort]),()=>{
-      const initialSort=(s.initialSort+1)%sorts.length;
-      save("sort",String(initialSort));update({initialSort});
-    })}
-    {s.saveFailed && <PanelSectionRow>{t("Не удалось сохранить выбор")}</PanelSectionRow>}
+    {sortMenu(l.defaultSort,s.initialSort,initialSort=>{save("sort",String(initialSort));update({initialSort})})}
+    {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
   </PanelSection>{updatePanel(s)}{networkPanel(s)}</>;
 }
 function networkPanel(s:State){
-  return <PanelSection title={t("Сеть")+(s.id?" · ID "+s.id:"")}>
-    <PanelSectionRow><p style={{fontSize:13}}>{t("Выбранные сайты получают ваш IP и App ID. По умолчанию поиск запускается кнопкой.")}</p></PanelSectionRow>
-    {action(t("Поиск")+" · "+t(searchNames[s.search]),()=>{
+  const l=L();
+  return <PanelSection title={l.network+(s.id?" · ID "+s.id:"")}>
+    {action(l.search+" · "+t(searchNames[s.search]),()=>{
       const search=nextSearch[s.search];
       resetSearch();save("search",search);update({search});
     })}
-    {sourceNames.map(name=>action(name+" · "+t(s.enabled.includes(name)?"Вкл":"Выкл"),()=>{
+    <PanelSectionRow><p style={{fontSize:13}}>{l.recipients} · {s.enabled.join(", ")||"—"}{s.mode!==2 && s.enabled.length>0?" · Jina":""}</p></PanelSectionRow>
+    {sourceNames.map(name=>action(name+" · "+(s.enabled.includes(name)?l.on:l.off),()=>{
       const wasEnabled=s.enabled.includes(name);
       resetSearch();save(name,wasEnabled?"off":"on");
       update({enabled:wasEnabled?s.enabled.filter(n=>n!==name):[...s.enabled,name]});
     },name))}
-    <PanelSectionRow><p style={{fontSize:13}}>{t("Jina увидит ваш IP и App ID.")}</p></PanelSectionRow>
-    {action(t(s.relay?"Запретить Jina":"Разрешить Jina"),()=>{
+    <PanelSectionRow><p style={{fontSize:13}}>Jina · IP + App ID</p></PanelSectionRow>
+    {action(s.relay?l.disable:l.allow,()=>{
       resetSearch();save("relayConsent",s.relay?"no":"yes");
       const mode=s.relay?2:0;
       save("mode",String(mode));update({relay:!s.relay,mode});
     })}
-    {s.relay && action(t("Подключение")+" · "+t(modes[s.mode]),()=>{
+    {s.relay && action(l.connection+" · "+t(modes[s.mode]),()=>{
       const mode=(s.mode+1)%modes.length;
-      save("mode",String(mode));
-      update({mode});
-      resetSearch();
+      save("mode",String(mode));update({mode});resetSearch();
     })}
     <PanelSectionRow><div style={{fontSize:13,lineHeight:1.55,overflowWrap:"anywhere"}}>
-      {s.mode===0?t("При ошибке сайт запрашивается через Jina.")+" ":s.mode===1?t("Все отчёты через Jina.")+" ":t("Только прямые запросы.")+" "}
-
+      {s.mode===0?l.direct+" → "+l.error+" → Jina":t(modes[s.mode])}
       {s.status.map(v=><div key={v} style={{color:"#78e7c7"}}>{diagnostic(v)}</div>)}
       {s.errors.map(v=><div key={v} style={{color:"#ffba91"}}>{diagnostic(v)}</div>)}
     </div></PanelSectionRow>
@@ -164,15 +166,50 @@ function networkPanel(s:State){
 }
 const sorts=["Моя модель","Больше времени","Выше FPS","OLED первыми","LCD первыми"];
 function badge(kind:string){
-  return <strong style={{color:kind==="OLED"?"#ff973d":kind==="LCD"?"#57baff":"#b3c2ce"}}>
-    {kind || t("Модель не указана")}</strong>;
+  const oled=kind==="OLED";
+  return <strong style={{display:"inline-block",borderRadius:4,padding:"3px 8px",fontSize:12,lineHeight:1.3,
+    background:oled?"#493327":kind?"#163f60":"#263440",color:oled?"#ff984d":kind?"#6ac9ff":"#c2cdda"}}>
+    {kind || L().unknown}</strong>;
+}
+function Mark(){
+  return <svg width="26" height="26" viewBox="0 0 128 128" aria-hidden="true">
+    <rect width="128" height="128" rx="29" fill="#101D2D"/>
+    <path d="M29 27H62a37 37 0 0 1 0 74H29" fill="none" stroke="#F3F8FC" strokeWidth="10" strokeLinecap="round"/>
+    <path d="M28 52H74M28 76H74" stroke="#57bdf9" strokeWidth="9" strokeLinecap="round"/>
+    <circle cx="59" cy="52" r="9" fill="#57bdf9"/><circle cx="41" cy="76" r="9" fill="#57bdf9"/>
+  </svg>
+}
+function metric(icon:string,label:string,value:string,green=false){
+  return <div style={{minWidth:0}}>
+    <div style={{display:"flex",alignItems:"center",gap:4,fontSize:12,color:"#c0d0de",flexWrap:"wrap"}}>
+      <svg width="17" height="17" viewBox="0 0 21 21" fill="none" stroke={green?"#84e1c2":"#6ac9ff"} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={icon}/></svg>
+      {label}</div>
+    <div style={{fontSize:value.length>10?14:16,fontWeight:700,marginTop:4,fontVariantNumeric:"tabular-nums"}}>{value}</div>
+  </div>
+}
+function card(r:Report,full=false){
+  const fps=r.fpsLabel?.replace(/ *fps$/i,"")||String(r.fps||"—");
+  const battery=t(r.battery)||"—";
+  return <div className="dt-card" style={{background:"#223242",borderRadius:6,padding:"11px 12px",color:"#f4f8fc",
+    textAlign:"start",whiteSpace:"normal",lineHeight:1.35,overflowWrap:"anywhere",boxSizing:"border-box",width:"100%"}}>
+    <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap",fontSize:13}}>
+      {badge(r.model)}
+      <b dir="auto" style={{flex:"1 1 44px",minWidth:0,overflow:"hidden",whiteSpace:full?"normal":"nowrap",textOverflow:"ellipsis"}}>{(r.title==="Рекомендации редакции"?"SteamDeckHQ":r.title)||"—"}</b>
+      <span style={{color:"#b9c9d8",fontSize:12}}>{r.source}</span>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"minmax(0,0.86fr) minmax(0,0.9fr) minmax(0,1.34fr)",gap:6,borderTop:"1px solid #ffffff24",marginTop:9,paddingTop:10}}>
+      {metric("M2 3H18V14H2ZM6 18H14M10 14V18","FPS",fps)}
+      {metric("M12 1L4 12H10L8 20L17 8H11Z","TDP",power(r.tdp))}
+      {metric("M1 5H17V16H1ZM20 9V12M5 8V13M9 8V13M13 8V13",L().battery,battery,true)}
+    </div>
+  </div>
 }
 function power(v:Report["tdp"]){
   if(v==="No" || v==="Disabled") return t("Без лимита");
   return Number(v)>0 ? v+" "+t("Вт") : t(String(v || "—"));
 }
 function action(label:React.ReactNode,fn:()=>void,key?:string){
-  return <PanelSectionRow key={key}><ButtonItem layout="below" onClick={fn}>
+  return <PanelSectionRow key={key}><ButtonItem layout="below" onClick={fn} bottomSeparator="none">
     {label}
   </ButtonItem></PanelSectionRow>;
 }
@@ -182,7 +219,9 @@ function open(url:string){
 function Content(){
   const [s,set] = useState(state);
   useEffect(()=>{listeners.add(set);set(state);panelLookup();return ()=>{listeners.delete(set)}},[]);
-  return <Game key={s.id} s={s}/>;
+  return <div dir={lang()==="ar"?"rtl":"ltr"} lang={lang()} className="decktune-ui">
+    <style>{".decktune-ui button{white-space:normal;overflow-wrap:anywhere;height:auto}.decktune-ui button:focus .dt-card,.decktune-ui .gpfocus .dt-card,.dt-card:hover{outline:2px solid #6ac9ff;background:#263e53!important}"}</style>
+    <Game key={s.id} s={s}/></div>;
 }
 function Game({s}:{s:State}){
   const [sort,change] = useState(s.initialSort);
@@ -196,73 +235,75 @@ function Game({s}:{s:State}){
   const score = (r:Report)=>sort===1?r.minutes:sort===2?r.fps:
     target && r.model===target ? 2 : r.model?1:0;
   const rows = [...s.rows].sort((a,b)=>score(b)-score(a));
-  const measure = ()=>sample().then(v=>show(v||t("Отключите зарядку. Если датчик недоступен, используйте оверлей SteamOS."))).catch(()=>show(t("Нет показаний")));
-  const head = <PanelSection title="DeckTune">
-    <PanelSectionRow><div style={{padding:"6px 0 12px",overflowWrap:"anywhere"}}>
-      <div style={{fontSize:18,fontWeight:700}}>{s.game || t("Запустите игру Steam")}</div>
-      <div style={{fontSize:13,marginTop:5}}>{t("Ваш Deck")} · {badge(s.model)}</div>
+  const l=L();
+  const measure = ()=>sample().then(v=>show(v||l.unplug)).catch(()=>show(l.error));
+  const head = <PanelSection>
+    <PanelSectionRow><div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",padding:"6px 0 10px",overflowWrap:"anywhere"}}>
+      <strong dir="auto" style={{fontSize:21,flex:"1 1 116px"}}>{s.game || l.start}</strong>
+      <span style={{fontSize:12,color:"#bfcede"}}>{l.deck} {badge(s.model)}</span>
     </div></PanelSectionRow>
-    {!posting && !selected && action("⚙ "+t("Настройки"),()=>configure(true))}
+    {!posting && !selected && action("⚙ "+l.settings,()=>configure(true))}
   </PanelSection>;
   useEffect(()=>{if(!settings)panelLookup()},[s.id,settings]);
   if(settings) return settingsPanel(s,()=>{configure(false);panelLookup()});
-  if(!s.id) return <>{head}<PanelSection><PanelSectionRow>{t("Здесь появятся настройки запущенной игры. Для поиска DeckTune отправляет её App ID в ShareDeck, SteamDeckHQ и GitHub (Deck Verified Games).")}</PanelSectionRow></PanelSection></>;
-  if(posting) return <>{head}<PanelSection title={t("Мой отчёт")}>
-    {action("‹ "+t("К профилям"),()=>post(false))}
+  if(!s.id) return <>{head}<PanelSection><PanelSectionRow><p style={{fontSize:14,color:"#b9c9d8"}}>{l.search} · {t(searchNames[s.search])}</p></PanelSectionRow></PanelSection></>;
+  if(posting) return <>{head}<PanelSection title={l.report}>
+    {action("‹ "+l.profiles,()=>post(false))}
     <PanelSectionRow><div style={{fontSize:14,lineHeight:1.5}}>
-      {t("В игре без зарядки снимите несколько показаний расхода. Это полная мощность устройства, а не лимит TDP.")}
-      <p style={{color:"#70e7c7"}}>{t(reading)}</p>
+      {l.unplug}<p style={{color:"#84e1c2"}}>{l.power} · {t(reading)||"—"}</p>
     </div></PanelSectionRow>
-    {action(t("Измерить расход"),measure)}
-    <PanelSectionRow><p style={{fontSize:14}}>{t("Deck Verified Games принимает публичные отчёты через GitHub. Проверьте название, App ID {id}, версию Deck и параметры перед отправкой. Вход и публикация идут напрямую.").replace("{id}",s.id)}</p></PanelSectionRow>
-    {action(t("Отчёт через GitHub")+" ↗",()=>open(reportForm(s.id,s.game,s.model)))}
-    <PanelSectionRow><p style={{fontSize:14}}>{t("Войдите через Steam на ShareDeck. Затем откройте форму и внесите модель, расход, FPS, TDP и графику вручную. После публикации обновите список.")}</p></PanelSectionRow>
-    {action(t("Войти на ShareDeck")+" ↗",()=>open("https://sharedeck.games/"))}
-    {action(t("Отчёт в ShareDeck")+" ↗",()=>open("https://sharedeck.games/apps/"+s.id+"/reports/new"))}
+    {action(l.measure,measure)}
+    <PanelSectionRow><p style={{fontSize:14}}>{l.public}<br/>App ID {s.id} · {s.model}</p></PanelSectionRow>
+    {action("Deck Verified Games · GitHub ↗",()=>open(reportForm(s.id,s.game,s.model)))}
+    {action(l.login+" · ShareDeck ↗",()=>open("https://sharedeck.games/"))}
+    {action(l.report+" · ShareDeck ↗",()=>open("https://sharedeck.games/apps/"+s.id+"/reports/new"))}
   </PanelSection></>;
-  if(selected) return <>{head}<PanelSection title={selected.source}>
-    {action("‹ "+t("К профилям"),()=>select(undefined))}
-    <PanelSectionRow><div style={{fontSize:14,overflowWrap:"anywhere",lineHeight:1.5}}>
-      {badge(selected.model)} · {t(selected.title)}
-      <p>{t(selected.battery) || "—"} · TDP {power(selected.tdp)} · {selected.fpsLabel || (selected.fps || "—")+" FPS"}</p>
-      {Object.entries(selected.details).map(([k,v])=>v==null||v===""?null:
-        <Focusable tabIndex={0} key={k} style={{padding:"6px 0",borderTop:"1px solid #ffffff22",whiteSpace:"pre-wrap"}}>
-          <div style={{color:"#a3b9cc",fontSize:12}}>{t(k)}</div>
-          {typeof v==="boolean"?(v?t("Вкл"):t("Выкл")):t(String(v))}
-        </Focusable>)}
-      {selected.battery.startsWith("≈") && <p>{t("≈ Оценка по расходу и номинальной ёмкости батареи.")}</p>}
-    </div></PanelSectionRow>
-    {action(t("Открыть источник")+" ↗",()=>open(selected.url))}
-    {action(t("К списку"),()=>select(undefined))}
-  </PanelSection></>;
-  if(!s.checked && !s.busy) return <>{head}<PanelSection title={t("Поиск")}>
+  if(selected){
+    const graphics=["Экран","Графика","Разрешение","Фильтр","Масштаб","Half Rate Shading","Allow Tearing","Заметки"];
+    const entries=Object.entries({...selected.details,"TDP":power(selected.tdp)}).filter(([,v])=>v!=null&&v!=="");
+    return <>{head}<PanelSection>
+      {action("‹ "+l.profiles,()=>select(undefined))}
+      <PanelSectionRow>{card(selected,true)}</PanelSectionRow>
+      {selected.battery.startsWith("≈") && <PanelSectionRow><small>≈ {l.estimate}</small></PanelSectionRow>}
+    </PanelSection>
+    {[false,true].map(g=>{
+      const group=entries.filter(([k])=>graphics.includes(k)===g);
+      return group.length?<PanelSection key={String(g)} title={g?l.graphics:"SteamOS"}>
+        {group.map(([k,v])=><PanelSectionRow key={k}>
+          <Focusable tabIndex={0} style={{display:"flex",justifyContent:"space-between",gap:6,flexWrap:"wrap",padding:"8px 0",fontSize:14,lineHeight:1.45,borderBottom:"1px solid #ffffff22",overflowWrap:"anywhere"}}>
+            {k!=="Графика" && <span style={{color:"#b9c9d8"}}>{k==="TDP"?l.tdp:t(k)}</span>}
+            <strong dir="auto" style={{whiteSpace:"pre-wrap",minWidth:0,fontWeight:String(v).length>24?400:600}}>
+              {k==="Графика" && String(v).toLowerCase()==="default"?l.preset:typeof v==="boolean"?(v?l.on:l.off):v==="On"?l.on:v==="Off"?l.off:(["Вкл","Выкл","Нет"].includes(String(v))?t(String(v)):String(v))}
+            </strong>
+          </Focusable></PanelSectionRow>)}
+      </PanelSection>:null;
+    })}
+    <PanelSection>{action(l.source+" ↗",()=>open(selected.url))}
+      {action("‹ "+l.profiles,()=>select(undefined))}
+    </PanelSection></>;
+  }
+  if(!s.checked && !s.busy) return <>{head}<PanelSection title={l.search}>
     <PanelSectionRow><p style={{fontSize:14}}>{s.enabled.length?
-      t("При поиске ваш IP и App ID увидят")+" "+s.enabled.join(", ")+(s.mode!==2?" · Jina":""):
-      t("Включите источник в настройках.")}</p></PanelSectionRow>
-    {!!s.enabled.length && action(t("Найти настройки"),()=>void lookup(s.id,s.game,true))}
-    {action("+ "+t("Мой отчёт"),()=>post(true))}
+      l.recipients+" · "+s.enabled.join(", ")+(s.mode!==2?" · Jina":""):l.enable}</p></PanelSectionRow>
+    {!!s.enabled.length && action(l.find,()=>void lookup(s.id,s.game,true))}
+    {action("+ "+l.report,()=>post(true))}
   </PanelSection></>;
-  return <>{head}<PanelSection title={s.busy?t("Ищем настройки…"):t("Профили")+" · "+rows.length}>
-    {!!s.errors.length && <PanelSectionRow>{t("Ошибка загрузки. Подробности в разделе «Сеть».")}</PanelSectionRow>}
-    {!s.busy && !rows.length && !s.errors.length && <PanelSectionRow>{t("Пока нет настроек. Добавьте первый отчёт!")}</PanelSectionRow>}
-    {!!rows.length && action(t("Порядок")+" · "+t(sorts[sort]),()=>{change((sort+1)%sorts.length);more(10)})}
-    {!s.busy && action("+ "+t("Мой отчёт"),()=>post(true))}
-    {rows.slice(0,limit).map((r,i)=>action(
-      <div style={{textAlign:"left",fontSize:13,lineHeight:1.6,whiteSpace:"normal"}}>
-        <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap"}}>{badge(r.model)}<span>{r.source}</span></div>
-        <div style={{fontSize:16,fontWeight:700}}>{r.fpsLabel || (r.fps || "—")+" FPS"} · {t(r.battery) || "—"}</div>
-        <div>TDP · {power(r.tdp)}</div>
-        <div style={{fontSize:12,opacity:.8,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{t(r.title)}</div>
-      </div>,()=>select(r),String(i)))}
-    {rows.length>limit && action(t("Ещё профили"),()=>more(limit+10))}
-    {!s.busy && action(t("Обновить"),()=>void lookup(s.id,s.game,true))}
+  return <>{head}
+    {!!rows.length && <PanelSection>{sortMenu(l.sort,sort,index=>{change(index);more(10)})}</PanelSection>}
+    <PanelSection title={s.busy?l.loading:l.profiles+" · "+rows.length}>
+    {!!s.errors.length && <PanelSectionRow>{l.error+" · "+l.settings+" → "+l.network}</PanelSectionRow>}
+    {!s.busy && !rows.length && !s.errors.length && <PanelSectionRow>{l.empty}</PanelSectionRow>}
+    {!s.busy && action("+ "+l.report,()=>post(true))}
+    {rows.slice(0,limit).map((r,i)=>action(card(r),()=>select(r),r.url+String(i)))}
+    {rows.length>limit && action(l.more,()=>more(limit+10))}
+    {!s.busy && action(l.refresh,()=>void lookup(s.id,s.game,true))}
   </PanelSection></>;
 }
 export default definePlugin(()=>{
   void steamLanguage().then(detected=>update({detected}));
   void device().then(model=>update({model})).catch(()=>{});
   const timer = setInterval(poll,1500);
-  return {name:"DeckTune",titleView:<>DeckTune</>,icon:<FaSlidersH/>,content:<Content/>,
+  return {name:"DeckTune",titleView:<span style={{display:"flex",alignItems:"center",gap:9}}><Mark/>DeckTune</span>,icon:<FaSlidersH/>,content:<Content/>,
     onDismount(){clearInterval(timer);updateRequest?.abort();updateRequest=undefined;active?.abort();sequence++;listeners.clear();}
   };
 });

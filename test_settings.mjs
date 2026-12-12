@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {normalize,translate} from "./src/language.ts";
 assert.equal(normalize("ru-RU"),"ru");
-assert.equal(normalize("german"),"en");
+assert.equal(normalize("german"),"de");
 assert.equal(translate("en","≈ 2 ч 03 мин"),"≈ 2 h 03 min");
 const store=new Map();
 globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
@@ -28,7 +28,7 @@ async function boot(language){
     if(Array.isArray(node)) return node.forEach(visit);
     if(!node?.props)return;
     if(typeof node.type==="function")return visit(node.type(node.props));
-    if(node.props.onClick)buttons.push(node.props);
+    if(node.props.onClick||node.props.onChange)buttons.push(node.props);
     visit(node.props.children);
    }
    visit(plugin.content);
@@ -38,21 +38,21 @@ async function boot(language){
  return {render,stop:plugin.onDismount};
 }
 const a=await boot("russian");
-assert.match(a.render()[1].children,/Как в Steam.*RU/);
-a.render()[1].onClick();
-a.render()[1].onClick();
-assert.equal(a.render()[1].children,"Language · English");
+assert.match(a.render()[1].rgOptions[0].label,/Как в Steam.*RU/);
+assert.equal(a.render()[1].rgOptions.length,32);
+a.render()[1].onChange({data:"en"});
+assert.equal(a.render()[1].label,"Language");
 a.render()[2].onClick();
-a.render()[3].onClick();
+a.render()[3].onChange({data:1});
 a.stop();
 const b=await boot("russian");
-assert.equal(b.render()[1].children,"Language · English");
+assert.equal(b.render()[1].selectedOption,"en");
 assert.match(b.render()[2].children,/Off/);
-assert.match(b.render()[3].children,/Longest battery life/);
-b.render()[1].onClick();
-assert.match(b.render()[1].children,/Как в Steam/);
+assert.equal(b.render()[3].selectedOption,1);
+b.render()[1].onChange({data:"auto"});
+assert.match(b.render()[1].rgOptions[0].label,/Как в Steam/);
 b.stop();
 const c=await boot("english");
-assert.match(c.render()[1].children,/Match Steam.*EN/);
+assert.match(c.render()[1].rgOptions[0].label,/Match Steam.*EN/);
 c.stop();
 console.log("Steam language, manual selection, restart, notifications and default sort OK");

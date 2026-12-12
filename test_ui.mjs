@@ -4,7 +4,7 @@ const messages=[], calls=[];
 globalThis.SteamClient={Settings:{GetCurrentLanguage:async()=>"russian"}}; let tick;
 globalThis.setInterval = fn=>{tick=fn};
 globalThis.SP_REACT={};
-globalThis.SP_JSX={jsx:()=>null};
+globalThis.SP_JSX={jsx:()=>null,jsxs:()=>null};
 globalThis.DFL={Router:{}};
 async function network(url){
   calls.push(url);
@@ -27,8 +27,8 @@ for(const appid of [1,1,2,3]){
 assert.equal(messages.length,3);
 assert.equal(calls.length,18);
 assert.match(messages[0],/Есть настройки/);
-assert.match(messages[1],/Добавьте/);
-assert.match(messages[2],/Не удалось/);
+assert.match(messages[1],/Пока нет профилей/);
+assert.match(messages[2],/Ошибка/);
 plugin.onDismount();
 calls.length=0;
 const direct=await lookupOnline("1",2,network,()=>{});

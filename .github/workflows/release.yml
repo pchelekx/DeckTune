@@ -31,6 +31,7 @@ jobs:
       - run: |
           node test_ui.mjs
           node test_settings.mjs
+          node test_locales.mjs
           node test_privacy.mjs
           node test_updates.mjs
           python3 -m unittest
