@@ -5,12 +5,15 @@ import { callable, definePlugin, toaster, fetchNoCors } from "@decky/api";
 import { useEffect, useState } from "react";
 import { FaSlidersH } from "react-icons/fa";
 
-import { lookupOnline, modes, type Results, type Report } from "./network";
-function readMode(){
-  try{return [0,1,2].find(i=>String(i)===localStorage.getItem("decktune.mode"))??0}
-  catch{return 0}
+import { lookupOnline, sourceNames, modes, type Results, type Report } from "./network";
+type Search="manual"|"panel"|"launch";
+const searchNames={manual:"Вручную",panel:"При открытии",launch:"При запуске игры"};
+const nextSearch={manual:"panel",panel:"launch",launch:"manual"} as const;
+function readSearch():Search{
+  const v=readSetting("search");
+  return v==="launch" || v==="panel"?v:"manual";
 }
-type State = Results & {id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:string; notify:boolean; initialSort:number; saveFailed:boolean};
+type State = Results & {search:Search; enabled:typeof sourceNames; relay:boolean; checked:boolean; id:string; game:string; busy:boolean; mode:number; model:string; choice:Choice; detected:string; notify:boolean; initialSort:number; saveFailed:boolean};
 
 const device = callable<[],string>("device");
 const sample = callable<[],string>("sample");
@@ -21,8 +24,10 @@ function save(key:string,value:string){
   try{localStorage.setItem("decktune."+key,value);update({saveFailed:false})}
   catch{update({saveFailed:true})}
 }
-let state:State = {choice:readChoice(),detected:fallback(),notify:readSetting("notify")!=="off",
-  initialSort:[0,1,2,3,4].find(n=>String(n)===readSetting("sort"))??0,saveFailed:false,id:"",game:"",busy:false,status:[],mode:readMode(),model:"",rows:[],errors:[]};
+const relayAllowed=readSetting("relayConsent")==="yes";
+let state:State = {search:readSearch(),relay:relayAllowed,checked:false,
+  enabled:sourceNames.filter(name=>readSetting(name)!=="off"),choice:readChoice(),detected:fallback(),notify:readSetting("notify")!=="off",
+  initialSort:[0,1,2,3,4].find(n=>String(n)===readSetting("sort"))??0,saveFailed:false,id:"",game:"",busy:false,status:[],mode:relayAllowed?([0,1,2].find(i=>String(i)===readSetting("mode"))??2):2,model:"",rows:[],errors:[]};
 const listeners = new Set<(s:State)=>void>();
 function t(text:string){
   return translate(state.choice==="auto"?state.detected:state.choice,text);
@@ -31,19 +36,35 @@ function diagnostic(text:string){
   return text.split(/( · | → )/).map(t).join("");
 }
 let sequence = 0;
+let active:AbortController|undefined;
+function resetSearch(){
+  sequence++;
+  active?.abort();
+  update({busy:false,checked:false,rows:[],status:[],errors:[]});
+}
+function panelLookup(){
+  if(state.search==="panel" && state.id && !state.busy && !state.checked && state.enabled.length)
+    void lookup(state.id,state.game,true);
+}
 function update(patch:Partial<State>) {
   state = {...state,...patch};
   listeners.forEach(fn=>fn(state));
 }
 
 async function lookup(id:string,game:string,refresh=false) {
+  active?.abort();
+  active=new AbortController();
   const request = ++sequence;
   update({id,game,busy:!!id,status:[],errors:[],rows:[]});
-  if (!id) return;
+  if (!id || !state.enabled.length || (!refresh && state.search!=="launch")){
+    update({busy:false,checked:false});
+    return;
+  }
+  update({checked:true});
   let data:Results;
-  try { data = await lookupOnline(id,state.mode,fetchNoCors,partial=>{
+  try { data = await lookupOnline(id,state.relay?state.mode:2,fetchNoCors,partial=>{
     if(request===sequence) update(partial);
-  }); }
+  },state.enabled,active.signal); }
   catch { data = {rows:[],errors:["Ошибка DeckTune"],status:[]}; }
   if(request !== sequence) return;
   update({...data,busy:false});
@@ -80,16 +101,32 @@ function settingsPanel(s:State,back:()=>void){
   </PanelSection>{networkPanel(s)}</>;
 }
 function networkPanel(s:State){
-  return <PanelSection title={t("Сеть")+" · 0.4.0"+(s.id?" · ID "+s.id:"")}>
-    {action(t("Подключение")+" · "+t(modes[s.mode]),()=>{
+  return <PanelSection title={t("Сеть")+" · 0.4.1"+(s.id?" · ID "+s.id:"")}>
+    <PanelSectionRow><p style={{fontSize:13}}>{t("Выбранные сайты получают ваш IP и App ID. По умолчанию поиск запускается кнопкой.")}</p></PanelSectionRow>
+    {action(t("Поиск")+" · "+t(searchNames[s.search]),()=>{
+      const search=nextSearch[s.search];
+      resetSearch();save("search",search);update({search});
+    })}
+    {sourceNames.map(name=>action(name+" · "+t(s.enabled.includes(name)?"Вкл":"Выкл"),()=>{
+      const wasEnabled=s.enabled.includes(name);
+      resetSearch();save(name,wasEnabled?"off":"on");
+      update({enabled:wasEnabled?s.enabled.filter(n=>n!==name):[...s.enabled,name]});
+    },name))}
+    <PanelSectionRow><p style={{fontSize:13}}>{t("Jina увидит ваш IP и App ID.")}</p></PanelSectionRow>
+    {action(t(s.relay?"Запретить Jina":"Разрешить Jina"),()=>{
+      resetSearch();save("relayConsent",s.relay?"no":"yes");
+      const mode=s.relay?2:0;
+      save("mode",String(mode));update({relay:!s.relay,mode});
+    })}
+    {s.relay && action(t("Подключение")+" · "+t(modes[s.mode]),()=>{
       const mode=(s.mode+1)%modes.length;
       save("mode",String(mode));
       update({mode});
-      if(s.id) void lookup(s.id,s.game,true);
+      resetSearch();
     })}
     <PanelSectionRow><div style={{fontSize:13,lineHeight:1.55,overflowWrap:"anywhere"}}>
       {s.mode===0?t("При ошибке сайт запрашивается через Jina.")+" ":s.mode===1?t("Все отчёты через Jina.")+" ":t("Только прямые запросы.")+" "}
-      {s.mode!==2 && t("Jina увидит ваш IP и App ID.")}
+
       {s.status.map(v=><div key={v} style={{color:"#78e7c7"}}>{diagnostic(v)}</div>)}
       {s.errors.map(v=><div key={v} style={{color:"#ffba91"}}>{diagnostic(v)}</div>)}
     </div></PanelSectionRow>
@@ -114,7 +151,7 @@ function open(url:string){
 }
 function Content(){
   const [s,set] = useState(state);
-  useEffect(()=>{listeners.add(set);set(state);return ()=>{listeners.delete(set)}},[]);
+  useEffect(()=>{listeners.add(set);set(state);panelLookup();return ()=>{listeners.delete(set)}},[]);
   return <Game key={s.id} s={s}/>;
 }
 function Game({s}:{s:State}){
@@ -137,7 +174,8 @@ function Game({s}:{s:State}){
     </div></PanelSectionRow>
     {!posting && !selected && action("⚙ "+t("Настройки"),()=>configure(true))}
   </PanelSection>;
-  if(settings) return settingsPanel(s,()=>configure(false));
+  useEffect(()=>{if(!settings)panelLookup()},[s.id,settings]);
+  if(settings) return settingsPanel(s,()=>{configure(false);panelLookup()});
   if(!s.id) return <>{head}<PanelSection><PanelSectionRow>{t("Здесь появятся настройки запущенной игры. Для поиска DeckTune отправляет её App ID в ShareDeck, SteamDeckHQ и GitHub (Deck Verified Games).")}</PanelSectionRow></PanelSection></>;
   if(posting) return <>{head}<PanelSection title={t("Мой отчёт")}>
     {action("‹ "+t("К профилям"),()=>post(false))}
@@ -167,6 +205,13 @@ function Game({s}:{s:State}){
     {action(t("Открыть источник")+" ↗",()=>open(selected.url))}
     {action(t("К списку"),()=>select(undefined))}
   </PanelSection></>;
+  if(!s.checked && !s.busy) return <>{head}<PanelSection title={t("Поиск")}>
+    <PanelSectionRow><p style={{fontSize:14}}>{s.enabled.length?
+      t("При поиске ваш IP и App ID увидят")+" "+s.enabled.join(", ")+(s.mode!==2?" · Jina":""):
+      t("Включите источник в настройках.")}</p></PanelSectionRow>
+    {!!s.enabled.length && action(t("Найти настройки"),()=>void lookup(s.id,s.game,true))}
+    {action("+ "+t("Мой отчёт"),()=>post(true))}
+  </PanelSection></>;
   return <>{head}<PanelSection title={s.busy?t("Ищем настройки…"):t("Профили")+" · "+rows.length}>
     {!!s.errors.length && <PanelSectionRow>{t("Ошибка загрузки. Подробности в разделе «Сеть».")}</PanelSectionRow>}
     {!s.busy && !rows.length && !s.errors.length && <PanelSectionRow>{t("Пока нет настроек. Добавьте первый отчёт!")}</PanelSectionRow>}
@@ -188,7 +233,7 @@ export default definePlugin(()=>{
   void device().then(model=>update({model})).catch(()=>{});
   const timer = setInterval(poll,1500);
   return {name:"DeckTune",titleView:<>DeckTune</>,icon:<FaSlidersH/>,content:<Content/>,
-    onDismount(){clearInterval(timer);sequence++;listeners.clear();}
+    onDismount(){clearInterval(timer);active?.abort();sequence++;listeners.clear();}
   };
 });
 

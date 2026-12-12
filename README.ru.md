@@ -5,7 +5,7 @@
 <p align="center">Сравнивайте FPS, время работы от батареи и лимиты TDP для запущенной игры прямо на Steam Deck.</p>
 <p align="center"><a href="README.md">English</a>　·　<strong>Русский</strong></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.0 бета в ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Скачать_ZIP-v0.4.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Скачать DeckTune 0.4.1 бета в ZIP"></a>
 </p>
 
 <p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">Все версии</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
@@ -14,10 +14,10 @@
 
 ## Установка
 
-1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
+1. Установите [Decky Loader](https://decky.xyz/) и скачайте [DeckTune 0.4.1](https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip) на Steam Deck. Оставьте архив в формате ZIP.
 2. В игровом режиме нажмите **••• → Decky → ⚙**. Включите режим разработчика Decky.
 3. В разделе **Developer** выберите **Install Plugin from ZIP File** и укажите скачанный архив.
-4. Запустите игру Steam и откройте **••• → Decky → DeckTune**. Нажмите **A** на карточке, чтобы посмотреть все настройки.
+4. Запустите игру Steam и откройте **••• → Decky → DeckTune**. Выберите **«Найти настройки»**. Нажмите **A** на карточке, чтобы посмотреть все настройки.
 
 > **Бета-версия** · Автоматические тесты пройдены. Проверка на физическом Steam Deck ещё нужна. Настройки применяются вручную в SteamOS и в меню графики игры.
 
@@ -39,7 +39,9 @@
 
 ### Подключение и приватность
 
-При запуске игры плагин отправляет её App ID источникам. В режиме **«Авто»** он обращается к каждому сайту напрямую и при ошибке повторяет запрос через [Jina Reader](https://jina.ai/reader/). Режим **«Через Jina»** отправляет через посредника все три запроса. Режим **«Напрямую»** исключает посредника. Jina видит ваш IP и адрес запроса с App ID. Вход, публикация и показания батареи через Jina не проходят.
+По умолчанию поиск выполняется вручную. Нажмите **«Найти настройки»**. В **Настройки → Сеть** можно включить поиск при открытии панели или при запуске игры, выбрать источники и разрешить Jina для повторных запросов. Уведомления о профилях работают при поиске на запуске игры. При прямом запросе выбранные сайты видят ваш IP и App ID. При запросе через Jina эти данные видит посредник.
+
+[Конфиденциальность](PRIVACY.md) · [Сообщить об уязвимости](SECURITY.md)
 
 Если профили не появились, откройте **Настройки → Сеть**. Проверьте App ID и статус каждого сайта. HTTP 403 означает отказ в доступе. При HTTP 429 подождите перед обновлением. Если один сайт недоступен, остальные всё ещё могут вернуть профили. Поиск для сторонних ярлыков не поддерживается.
 
@@ -61,6 +63,7 @@ pnpm install --frozen-lockfile
 pnpm build
 node test_ui.mjs
 node test_settings.mjs
+node test_privacy.mjs
 python -m unittest
 ```
 

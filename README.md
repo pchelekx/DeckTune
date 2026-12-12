@@ -5,7 +5,7 @@
 <p align="center">Compare FPS, battery life and TDP limits for the game running on your Steam Deck.</p>
 <p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.0_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.0 beta ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.4.1_beta-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.4.1 beta ZIP"></a>
 </p>
 
 <p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
@@ -14,10 +14,10 @@ AI was used.
 
 ## Get started
 
-1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.0](https://github.com/pchelekx/DeckTune/releases/download/v0.4.0-beta/DeckTune.zip) to your Deck. Keep the ZIP intact.
+1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.4.1](https://github.com/pchelekx/DeckTune/releases/download/v0.4.1-beta/DeckTune.zip) to your Deck. Keep the ZIP intact.
 2. In Gaming Mode, press **••• → Decky → ⚙**. Enable Decky’s developer mode.
 3. Under **Developer**, select **Install Plugin from ZIP File** and choose the downloaded file.
-4. Launch a Steam game, then open **••• → Decky → DeckTune**. Press **A** on a profile to see the full settings.
+4. Launch a Steam game, then open **••• → Decky → DeckTune**. Select **Find profiles**. Press **A** on a profile to see the full settings.
 
 > **Beta** · Automated tests pass. Testing on physical Steam Deck hardware is still pending. Apply settings manually in SteamOS and the game’s graphics menu.
 
@@ -39,7 +39,9 @@ Open **⚙ Settings** even when no game is running. Choose **Match Steam**, **En
 
 ### Network and privacy
 
-Launching a Steam game triggers a lookup by App ID. **Auto** tries each source directly and retries failed requests through [Jina Reader](https://jina.ai/reader/). **Via Jina** uses the relay for all three sources. **Direct** skips it. Jina can see your IP and the requested URL including the App ID. Sign-in, report submission and battery readings never go through Jina.
+Select **Find profiles** to search manually. In **Settings → Network**, optionally enable panel or launch searches, select individual sources and allow Jina fallback. Launch notifications require launch searches. Direct requests reveal your IP and App ID to the selected services. Relayed requests reveal them to Jina.
+
+[Privacy](PRIVACY.md) · [Report a vulnerability](SECURITY.md)
 
 If profiles are missing, check **Settings → Network** for the App ID and each source’s status. HTTP 403 means access was denied. For HTTP 429, wait before refreshing. Other sources can still return profiles. Non-Steam shortcuts are unsupported.
 
@@ -61,6 +63,7 @@ pnpm install --frozen-lockfile
 pnpm build
 node test_ui.mjs
 node test_settings.mjs
+node test_privacy.mjs
 python -m unittest
 ```
 

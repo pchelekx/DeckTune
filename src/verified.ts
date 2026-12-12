@@ -8,10 +8,10 @@ export function reportForm(id:string,name:string,model:string){
 }
 export function verified(body:string,id:string):Report[]{
   const data=JSON.parse(body);
-  if(!Array.isArray(data?.items)||data.incomplete_results) throw Error("неполный ответ");
+  if(!Array.isArray(data?.items)||data.items.length>50||data.incomplete_results) throw Error("неполный ответ");
   const rows:Report[]=[];
   for(const item of data.items){
-    if(item.state!=="open" || !Number.isSafeInteger(item.number) ||
+    if(!item || typeof item.body!=="string" || item.body.length>100000 || item.state!=="open" || !Number.isSafeInteger(item.number) ||
        item.repository_url!=="https://api.github.com/repos/DeckSettings/game-reports-steamos") continue;
     const fields:Record<string,string>=Object.create(null);
     for(const part of String(item.body).replace(/\r/g,"").split(/^###\s+/m)){
@@ -22,8 +22,8 @@ export function verified(body:string,id:string):Report[]{
     const device=fields.Device||"";
     if(fields["App ID"]!==id || !/^(Valve )?Steam Deck\b/i.test(device))continue;
     const model=device.toUpperCase().match(/LCD|OLED/)?.[0]||"";
-    const watts=parseFloat(fields["Average Battery Power Draw"]);
-    const minutes=watts>0 && model?Math.round((model==="OLED"?3000:2400)/watts):0;
+    const watts=Number(fields["Average Battery Power Draw"]);
+    const minutes=Number.isFinite(watts) && watts>0 && model?Math.round((model==="OLED"?3000:2400)/watts):0;
     const target=fields["Target Framerate"]||"";
     const tdp=fields["TDP Limit"]||"Не указано";
     rows.push({source:"Deck Verified Games",title:String(item.user?.login||"GitHub")+" · "+(fields.Summary||"#"+item.number),

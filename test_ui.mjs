@@ -17,6 +17,7 @@ globalThis.window={__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deck
   connect:()=>({_version:3,callable:()=>async()=>"OLED",fetchNoCors:network,
     toaster:{toast:msg=>messages.push(msg.body)}})
 }};
+globalThis.localStorage={getItem:k=>({"decktune.search":"launch","decktune.relayConsent":"yes","decktune.mode":"0"})[k]};
 const plugin=(await import("./dist/index.js")).default();
 for(const appid of [1,1,2,3]){
   DFL.Router.MainRunningApp={appid};

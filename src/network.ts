@@ -11,8 +11,30 @@ const sources = {
   SteamDeckHQ:"https://steamdeckhq.com/wp-json/wp/v2/game-reviews/?meta_key=steam_app_id&meta_value="
 };
 type Source=keyof typeof sources;
+export const sourceNames=Object.keys(sources) as Source[];
+const MAX_BYTES=4_000_000;
+async function readLimited(response:Response){
+  const reader=response.body?.getReader();
+  if(!reader) throw Error("Missing stream");
+  let remaining=MAX_BYTES;
+  const decoder=new TextDecoder("utf-8",{fatal:true});
+  let text="";
+  try{
+    if(Number(response.headers.get("content-length"))>MAX_BYTES) throw Error("Слишком большой ответ");
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) return text+decoder.decode();
+      remaining-=value.byteLength;
+      if(remaining<0) throw Error("Слишком большой ответ");
+      text+=decoder.decode(value,{stream:true});
+    }
+  }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+}
 type Fetcher=(url:string,init:RequestInit & {excludedHeaders:string[]})=>Promise<Response>;
-const num=(v:unknown)=>parseFloat(String(v))||0;
+const num=(v:unknown)=>{
+  const n=typeof v==="string" || typeof v==="number"?parseFloat(String(v)):0;
+  return Number.isFinite(n)&&n>0?n:0;
+};
 function clean(v:unknown){
   if(typeof v!=="string" && typeof v!=="number") return "";
   return String(v).slice(0,20000).replace(/<(?:br\b[^>]*|\/p|\/li)>/gi,"\n")
@@ -23,16 +45,19 @@ function details(obj:Record<string,unknown>){
   return Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,typeof v==="boolean"?v:clean(v)]));
 }
 export function parse(text:string,source:Source,id:string):Report[]{
+  if(!/^[1-9]\d{0,9}$/.test(id) || text.length>MAX_BYTES) throw Error("Invalid input");
   const body=text.trim().replace(/^Title:[\s\S]*?Markdown Content:\s*/,"");
   if(source==="Deck Verified Games" && body.length<=4000000 && body.startsWith("{")) return verified(body,id);
   if(body.length>4000000 || !body.startsWith("[")) throw Error("вместо данных пришла страница");
   const data=JSON.parse(body);
+  if(!Array.isArray(data)||data.length>500) throw Error("Invalid results");
   const rows:Report[]=[];
   let matched=false;
   for(const item of data){
+    if(!item || typeof item!=="object") continue;
     if(source==="ShareDeck"){
       const r=item;
-      if(String(r?.app_id)!==id) continue;
+      if(String(r.app_id)!==id || !Number.isSafeInteger(r.id) || r.id<1) continue;
       matched=true;
       const model=r.device==="steamdeck_oled"?"OLED":r.device==="steamdeck_lcd"?"LCD":"";
       const watts=num(r.power_draw);
@@ -49,7 +74,9 @@ export function parse(text:string,source:Source,id:string):Report[]{
     } else {
       if(String(item?.acf?.steam_app_id)!==id) continue;
       matched=true;
-      for(const entry of item.acf.steamos_settings||[]){
+      if(!Array.isArray(item.acf.steamos_settings))continue;
+      for(const entry of item.acf.steamos_settings.slice(0,50)){
+        if(rows.length>=500) break;
         const r=entry?.steamos_setting;
         if(!r || !/deck/i.test(r.device||"Steam Deck")) continue;
         const model=clean(r.device).toUpperCase().match(/LCD|OLED/)?.[0]||"";
@@ -59,7 +86,7 @@ export function parse(text:string,source:Source,id:string):Report[]{
         const fps=num(r.fps_cap)||num(clean(r.game_settings).match(/maximum fps:\s*(\d+)/i)?.[1]);
         rows.push({source,model,minutes,battery,fps,tdp:clean(r.tdp_limit),
           title:clean(r.title)||"Рекомендации редакции",
-          url:/^https:\/\/steamdeckhq\.com\//.test(item.link)?String(item.link):"https://steamdeckhq.com/",
+          url:typeof item.link==="string" && /^https:\/\/steamdeckhq\.com\//.test(item.link)?String(item.link):"https://steamdeckhq.com/",
           details:details({"Лимит FPS":r.fps_cap,"Экран, Гц":r.fps_refresh_rate,"GPU, МГц":r.gpu_clock_frequency,
             "CPU, МГц":r.cpu_clock_frequency,"Расход":perf.wattage,"Температура":perf.temperatures,
             "Фильтр":r.scaling_filter,"Half Rate Shading":r.half_rate_shading,"Proton":r.proton_version,
@@ -71,21 +98,25 @@ export function parse(text:string,source:Source,id:string):Report[]{
   return rows;
 }
 
-export async function lookupOnline(id:string,mode:number,fetcher:Fetcher,progress:(r:Results)=>void):Promise<Results>{
+export async function lookupOnline(id:string,mode:number,fetcher:Fetcher,progress:(r:Results)=>void,enabled:readonly Source[]=sourceNames,signal?:AbortSignal):Promise<Results>{
   if(!/^[1-9]\d{0,9}$/.test(id)) throw Error("App ID");
   const result:Results={rows:[],errors:[],status:[]};
+  if(![0,1,2].includes(mode)) throw Error("Mode");
   const routes=mode===1?[true]:mode===2?[false]:[false,true];
-  await Promise.all((Object.keys(sources) as Source[]).map(async source=>{
+  await Promise.all(sourceNames.filter(s=>enabled.includes(s)).map(async source=>{
     const log:string[]=[];
     for(const relay of routes){
+      if(signal?.aborted)return;
       const route=relay?"Jina":"напрямую";
       const ctl=new AbortController();
+      const cancel=()=>ctl.abort();
+      signal?.addEventListener("abort",cancel,{once:true});
       const timer=setTimeout(()=>ctl.abort(),relay?15000:6500);
       try {
         const response=await fetcher((relay?"https://r.jina.ai/":"")+sources[source]+id+(source==="Deck Verified Games"?"&per_page=50":""),{
-          signal:ctl.signal,cache:"no-store",excludedHeaders:["Cookie","Authorization","Referer","Origin"]});
+          signal:ctl.signal,redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",excludedHeaders:["Cookie","Authorization","Referer","Origin"]});
         if(!response.ok) throw Error("HTTP "+response.status);
-        const rows=parse(await response.text(),source,id);
+        const rows=parse(await readLimited(response),source,id);
         result.rows.push(...rows);
         result.status.push(source+" · "+[...log,route+" · "+rows.length].join(" → "));
         progress({...result,rows:[...result.rows],status:[...result.status],errors:[...result.errors]});
@@ -93,8 +124,8 @@ export async function lookupOnline(id:string,mode:number,fetcher:Fetcher,progres
       }catch(e){
         const msg=e instanceof Error?e.message:"";
         log.push(route+" · "+(ctl.signal.aborted?"тайм-аут":e instanceof SyntaxError?"ошибка JSON":
-          /^(HTTP \d+|вместо данных|не совпал)/.test(msg)?msg:"ошибка сети"));
-      }finally{clearTimeout(timer)}
+          /^(HTTP \d+|вместо данных|не совпал|Слишком большой ответ|неполный ответ)/.test(msg)?msg:"ошибка сети"));
+      }finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel)}
     }
     result.errors.push(source+" · "+log.join(" → "));
   }));

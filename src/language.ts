@@ -21,6 +21,10 @@ export async function steamLanguage(){
 }
 
 const english:Record<string,string>={
+"Слишком большой ответ":"Response too large","Вручную":"Manual","При открытии":"On panel open","При запуске игры":"On game launch",
+"Выбранные сайты получают ваш IP и App ID. По умолчанию поиск запускается кнопкой.":"Selected sites receive your IP and App ID. Searches are manual by default.",
+"Поиск":"Search","Разрешить Jina":"Allow Jina","Запретить Jina":"Disable Jina","Найти настройки":"Find profiles",
+"Включите источник в настройках.":"Enable a source in Settings.","При поиске ваш IP и App ID увидят":"Search shares your IP and App ID with",
 "Настройки":"Settings","Язык":"Language","Как в Steam":"Match Steam","Уведомления":"Notifications",
 "По умолчанию":"Default sort","Назад":"Back","Не удалось сохранить выбор":"Could not save your preference",
 "Ошибка DeckTune":"DeckTune error","Есть настройки для этой игры":"Profiles available for this game",
