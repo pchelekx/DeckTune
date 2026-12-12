@@ -1,0 +1,4 @@
+{
+  "name":"DeckTune", "author":"DeckTune", "flags":[], "api_version":1,
+  "publish":{"tags":["performance","settings"],"description":"Steam Deck game profiles from ShareDeck and SteamDeckHQ."}
+}
