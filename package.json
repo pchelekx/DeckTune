@@ -1,7 +1,7 @@
 {
   "name": "decktune",
   "version": "0.5.1",
-  "releaseChannel": "beta.2",
+  "releaseChannel": "beta.3",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {

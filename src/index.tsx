@@ -254,8 +254,36 @@ function action(label:React.ReactNode,fn:()=>void,key?:string){
 function open(url:string){
   Navigation.NavigateToExternalWeb(url);
 }
-// Decky renders the sticky title outside the plugin content.
+// TitleView is a sibling of the content, so only share the current back action.
+type BackAction = {run:()=>void; label:string};
+let backAction:BackAction|undefined;
+const titleListeners=new Set<(action?:BackAction)=>void>();
+function setBack(action?:BackAction){
+  backAction=action;
+  titleListeners.forEach(listener=>listener(action));
+}
+function DeckTitle(){
+  const [back,set]=useState<BackAction|undefined>(backAction);
+  useEffect(()=>{
+    titleListeners.add(set);
+    set(backAction);
+    return ()=>{titleListeners.delete(set)};
+  },[]);
+  return <span className="decktune-title" style={{display:"flex",alignItems:"center",gap:9}}>
+    {back && <DialogButton className="dt-page-back" style={{height:28,width:40,minWidth:0,padding:"0 12px"}}
+      onOKActionDescription={back.label} onClick={back.run}>
+      <svg aria-label={back.label} width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+        strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{display:"block"}}>
+        <path d="M7 2L1 8L7 14M2 8H15"/>
+      </svg>
+    </DialogButton>}
+    <Mark/>DeckTune
+  </span>;
+}
+// Scope the replacement to Decky's back button immediately before our title.
+
 const panelCss=`
+  :is(button,[role="button"]):has(+ .decktune-title > .dt-page-back) {display:none!important}
   :has(> .decktune-title) {
     background: #171d25 !important;
     z-index: 20;
@@ -315,6 +343,16 @@ function Game({s}:{s:State}){
     target && r.model===target ? 2 : r.model?1:0;
   const rows = [...s.rows].sort((a,b)=>score(b)-score(a));
   const l=L();
+  const goBack=()=>{
+    if(settings){configure(false);panelLookup()}
+    else if(selected)select(undefined);
+    else if(posting)post(false);
+  };
+  useEffect(()=>{
+    const action=settings||selected||posting?{run:goBack,label:l.back}:undefined;
+    setBack(action);
+    return ()=>{if(backAction===action)setBack()};
+  },[settings,selected,posting,l.back]);
   const measure = ()=>sample().then(v=>show(v||l.unplug)).catch(()=>show(l.error));
   const head = <PanelSection>
     <PanelSectionRow><div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",padding:"6px 0 10px",overflowWrap:"anywhere"}}>
@@ -324,10 +362,10 @@ function Game({s}:{s:State}){
     {!posting && !selected && action("⚙ "+l.settings,()=>configure(true))}
   </PanelSection>;
   useEffect(()=>{if(!settings)panelLookup()},[s.id,settings]);
-  if(settings) return settingsPanel(s,()=>{configure(false);panelLookup()});
+  if(settings) return settingsPanel(s,goBack);
   if(!s.id) return <>{head}<PanelSection><PanelSectionRow><p style={{fontSize:14,color:"#b9c9d8"}}>{l.search} · {t(searchNames[s.search])}</p></PanelSectionRow></PanelSection></>;
   if(posting) return <>{head}<PanelSection title={l.report}>
-    {action("‹ "+l.profiles,()=>post(false))}
+    {action("‹ "+l.profiles,goBack)}
     <PanelSectionRow><div style={{fontSize:14,lineHeight:1.5}}>
       {l.unplug}<p style={{color:"#84e1c2"}}>{l.power} · {t(reading)||"—"}</p>
     </div></PanelSectionRow>
@@ -341,7 +379,7 @@ function Game({s}:{s:State}){
     const graphics=["Экран","Графика","Разрешение","Фильтр","Масштаб","Half Rate Shading","Allow Tearing","Заметки"];
     const entries=Object.entries({...selected.details,"TDP":power(selected.tdp)}).filter(([,v])=>v!=null&&v!=="");
     return <>{head}<PanelSection>
-      {action("‹ "+l.profiles,()=>select(undefined))}
+      {action("‹ "+l.profiles,goBack)}
       <PanelSectionRow>{card(selected,true)}</PanelSectionRow>
       {selected.battery.startsWith("≈") && <PanelSectionRow><small>≈ {l.estimate}</small></PanelSectionRow>}
     </PanelSection>
@@ -358,7 +396,7 @@ function Game({s}:{s:State}){
       </PanelSection>:null;
     })}
     <PanelSection>{action(l.source+" ↗",()=>open(selected.url))}
-      {action("‹ "+l.profiles,()=>select(undefined))}
+      {action("‹ "+l.profiles,goBack)}
     </PanelSection></>;
   }
   if(!s.checked && !s.busy) return <>{head}<PanelSection title={l.search}>
@@ -385,7 +423,7 @@ export default definePlugin(()=>{
   void steamLanguage().then(detected=>update({detected}));
   void device().then(model=>update({model})).catch(()=>{});
   const timer = setInterval(poll,1500);
-  return {name:"DeckTune",titleView:<span className="decktune-title" style={{display:"flex",alignItems:"center",gap:9}}><Mark/>DeckTune</span>,icon:<FaSlidersH/>,content:<Content/>,
-    onDismount(){clearInterval(timer);updateRequest?.abort();updateRequest=undefined;active?.abort();sequence++;listeners.clear();}
+  return {name:"DeckTune",titleView:<DeckTitle/>,icon:<FaSlidersH/>,content:<Content/>,
+    onDismount(){clearInterval(timer);updateRequest?.abort();updateRequest=undefined;active?.abort();sequence++;listeners.clear();titleListeners.clear();backAction=undefined;}
   };
 });
