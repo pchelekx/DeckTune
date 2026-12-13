@@ -82,5 +82,11 @@
   "tearing": "السماح بتمزق الصورة",
   "shading": "التظليل بنصف المعدل",
   "preset": "افتراضي",
-  "conflict": "يوجد ملف آخر بالاسم نفسه في Downloads."
+  "conflict": "يوجد ملف آخر بالاسم نفسه في Downloads.",
+  "compare": "مقارنة",
+  "chooseSecond": "اختر ملفًا ثانيًا",
+  "diffOnly": "الاختلافات فقط",
+  "identical": "لا توجد اختلافات",
+  "better": "أفضل",
+  "worse": "أسوأ"
 }

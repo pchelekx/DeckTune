@@ -82,5 +82,11 @@
   "tearing": "Consenti tearing",
   "shading": "Ombreggiatura a frequenza dimezzata",
   "preset": "Predefinito",
-  "conflict": "In Downloads è presente un altro file con lo stesso nome."
+  "conflict": "In Downloads è presente un altro file con lo stesso nome.",
+  "compare": "Confronta",
+  "chooseSecond": "Scegli un secondo profilo",
+  "diffOnly": "Solo differenze",
+  "identical": "Nessuna differenza",
+  "better": "Meglio",
+  "worse": "Peggio"
 }

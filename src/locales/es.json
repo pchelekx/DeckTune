@@ -82,5 +82,11 @@
   "tearing": "Permitir desgarro de imagen",
   "shading": "Sombreado a media frecuencia",
   "preset": "Predeterminado",
-  "conflict": "Hay otro archivo con el mismo nombre en Downloads."
+  "conflict": "Hay otro archivo con el mismo nombre en Downloads.",
+  "compare": "Comparar",
+  "chooseSecond": "Elige un segundo perfil",
+  "diffOnly": "Solo diferencias",
+  "identical": "Sin diferencias",
+  "better": "Mejor",
+  "worse": "Peor"
 }

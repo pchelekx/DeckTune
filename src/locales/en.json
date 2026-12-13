@@ -82,5 +82,11 @@
   "tearing": "Allow tearing",
   "shading": "Half-rate shading",
   "preset": "Default",
-  "conflict": "A different file with this name exists in Downloads."
+  "conflict": "A different file with this name exists in Downloads.",
+  "compare": "Compare",
+  "chooseSecond": "Choose a second profile",
+  "diffOnly": "Differences only",
+  "identical": "No differences",
+  "better": "Better",
+  "worse": "Worse"
 }

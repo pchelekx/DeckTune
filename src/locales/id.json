@@ -82,5 +82,11 @@
   "tearing": "Izinkan robekan layar",
   "shading": "Shading setengah laju",
   "preset": "Bawaan",
-  "conflict": "Ada berkas lain dengan nama yang sama di Downloads."
+  "conflict": "Ada berkas lain dengan nama yang sama di Downloads.",
+  "compare": "Bandingkan",
+  "chooseSecond": "Pilih profil kedua",
+  "diffOnly": "Hanya perbedaan",
+  "identical": "Tidak ada perbedaan",
+  "better": "Lebih baik",
+  "worse": "Lebih buruk"
 }

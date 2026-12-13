@@ -82,5 +82,11 @@
   "tearing": "ティアリングを許可",
   "shading": "ハーフレートシェーディング",
   "preset": "デフォルト",
-  "conflict": "Downloads に同じ名前の別のファイルがあります。"
+  "conflict": "Downloads に同じ名前の別のファイルがあります。",
+  "compare": "比較",
+  "chooseSecond": "2つ目のプロファイルを選択",
+  "diffOnly": "違いのみ表示",
+  "identical": "違いはありません",
+  "better": "優位",
+  "worse": "劣位"
 }

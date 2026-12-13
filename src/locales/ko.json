@@ -82,5 +82,11 @@
   "tearing": "화면 찢어짐 허용",
   "shading": "절반 속도 셰이딩",
   "preset": "기본값",
-  "conflict": "Downloads 폴더에 이름이 같은 다른 파일이 있습니다."
+  "conflict": "Downloads 폴더에 이름이 같은 다른 파일이 있습니다.",
+  "compare": "비교",
+  "chooseSecond": "두 번째 프로필 선택",
+  "diffOnly": "차이점만 표시",
+  "identical": "차이점 없음",
+  "better": "더 좋음",
+  "worse": "더 나쁨"
 }

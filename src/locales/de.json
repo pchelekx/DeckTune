@@ -82,5 +82,11 @@
   "tearing": "Tearing zulassen",
   "shading": "Shading mit halber Rate",
   "preset": "Standard",
-  "conflict": "In Downloads liegt eine andere Datei mit diesem Namen."
+  "conflict": "In Downloads liegt eine andere Datei mit diesem Namen.",
+  "compare": "Vergleichen",
+  "chooseSecond": "Zweites Profil wählen",
+  "diffOnly": "Nur Unterschiede",
+  "identical": "Keine Unterschiede",
+  "better": "Besser",
+  "worse": "Schlechter"
 }

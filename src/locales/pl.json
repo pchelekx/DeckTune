@@ -82,5 +82,11 @@
   "tearing": "Zezwalaj na rozrywanie obrazu",
   "shading": "Cieniowanie z połową częstotliwości",
   "preset": "Domyślne",
-  "conflict": "W folderze Downloads jest inny plik o tej samej nazwie."
+  "conflict": "W folderze Downloads jest inny plik o tej samej nazwie.",
+  "compare": "Porównaj",
+  "chooseSecond": "Wybierz drugi profil",
+  "diffOnly": "Tylko różnice",
+  "identical": "Brak różnic",
+  "better": "Lepiej",
+  "worse": "Gorzej"
 }

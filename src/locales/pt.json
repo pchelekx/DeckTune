@@ -82,5 +82,11 @@
   "tearing": "Permitir cortes na imagem",
   "shading": "Sombreamento a meia frequência",
   "preset": "Predefinição",
-  "conflict": "Já existe outro ficheiro com o mesmo nome em Downloads."
+  "conflict": "Já existe outro ficheiro com o mesmo nome em Downloads.",
+  "compare": "Comparar",
+  "chooseSecond": "Escolhe um segundo perfil",
+  "diffOnly": "Só diferenças",
+  "identical": "Sem diferenças",
+  "better": "Melhor",
+  "worse": "Pior"
 }

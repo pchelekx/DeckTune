@@ -330,11 +330,91 @@ function Content(){
     <style>{panelCss}</style>
     <Game key={s.id} s={s}/></div>;
 }
+function compareReports(a:Report,b:Report,only:boolean,toggle:()=>void,back:()=>void){
+  const l=L();
+  // Actual frame rates, frame caps and target ranges describe different things.
+  const metrics=(r:Report):Report["details"]=>{
+    const rest={...r.details};
+    const fps=rest["Средний FPS"];
+    const watts=rest["Расход, Вт"]??rest["Средний расход, Вт"]??rest["Расход"];
+    for(const k of ["Расход, Вт","Средний расход, Вт","Расход","Средний FPS"])delete rest[k];
+    const raw=String(watts??"").trim();
+    return {fps,battery:t(r.battery),watts:raw.replace(/(\d)\s*(W|Вт)$/i,"$1"),
+      TDP:power(r.tdp),...rest};
+  };
+  const left=metrics(a), right=metrics(b);
+  const names:Record<string,string>={fps:l.average,TDP:l.tdp,battery:l.battery,watts:t("Расход, Вт")};
+  const numeric=(value:unknown)=>{
+    const text=String(value??"").trim();
+    return /^\d+(?:[.,]\d+)?$/.test(text)?Number(text.replace(",",".")):0;
+  };
+  function preference(key:string){
+    if(key!=="fps" && key!=="battery" && key!=="watts")return 0;
+    const duration=(r:Report)=>r.battery.startsWith("≈")?r.minutes:0;
+    const x=key==="battery"?duration(a):numeric(left[key]);
+    const y=key==="battery"?duration(b):numeric(right[key]);
+    if(!x || !y || !Number.isFinite(x+y))return 0;
+    return Math.sign(x-y)*(key==="watts"?-1:1);
+  }
+  const format=(key:string,v:Report["details"][string])=>{
+    if(v==null || v==="")return "—";
+    if(v===true||v==="On"||v==="Вкл")return l.on;
+    if(v===false||v==="Off"||v==="Выкл"||v==="Нет")return l.off;
+    if(key==="Графика"&&String(v).toLowerCase()==="default")return l.preset;
+    return String(v).trim();
+  };
+  const fields=Array.from(new Set([...Object.keys(left),...Object.keys(right)])).map(key=>{
+    const x=format(key,left[key]),y=format(key,right[key]);
+    return {key,x,y,changed:x!==y,rank:x===y?0:preference(key)};
+  }).filter(f=>(f.x!=="—"||f.y!=="—")&&(!only||f.changed));
+  const grid={display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,overflowWrap:"anywhere" as const};
+  return <PanelSection title={l.compare}>
+    {action("‹ "+l.back,back)}
+    <PanelSectionRow><div style={{...grid,fontSize:12}}>
+      {[a,b].map((r,i)=><div key={i} style={{padding:7,borderRadius:6,background:"#223242"}}>
+        <b>{i?"B":"A"} </b>{badge(r.model)}
+        <div dir="auto" style={{marginTop:5}}>{t(r.title)}</div>
+        <div style={{color:"#a7bacb"}}>{r.source}</div>
+      </div>)}
+    </div></PanelSectionRow>
+    {action(l.diffOnly+" · "+(only?l.on:l.off),toggle)}
+    {fields.some(f=>f.rank!==0)&&<PanelSectionRow>
+      <div style={{display:"flex",gap:16,flexWrap:"wrap",fontSize:13,fontWeight:600,padding:"5px 0"}}>
+        <span style={{color:"#86edbc"}}>+ {l.better}</span>
+        <span style={{color:"#ffa6a6"}}>− {l.worse}</span>
+      </div>
+    </PanelSectionRow>}
+    {!fields.length&&<PanelSectionRow>{l.identical}</PanelSectionRow>}
+    {fields.map(({key,x,y,changed,rank})=><PanelSectionRow key={key}>
+      <Focusable tabIndex={0} style={{padding:"8px 0",borderBottom:"1px solid #ffffff20",lineHeight:1.4}}>
+        <div style={{fontSize:12,color:"#b9c9d8"}}>{changed&&!rank?"≠ ":""}{names[key]||t(key)}</div>
+        <div style={{...grid,marginTop:4,fontSize:14,whiteSpace:"pre-wrap"}}>
+          {[x,y].map((value,i)=>{
+            const score=i?-rank:rank;
+            const good=score>0;
+            const color=score?(good?"#86edbc":"#ffa6a6"):"#eef4fa";
+            return <div key={i} data-result={score?(good?"better":"worse"):"neutral"}
+              style={{display:"flex",alignItems:"baseline",gap:6,minWidth:0,padding:"6px 7px",borderRadius:5,
+                color,background:score?(good?"#153d35":"#462933"):"#ffffff08"}}>
+              <b style={{fontSize:11,opacity:.8}}>{i?"B":"A"}</b>
+              <span dir="auto" style={{minWidth:0,fontWeight:score?700:400,fontVariantNumeric:"tabular-nums"}}>{value}</span>
+              {!!score&&<b aria-label={good?l.better:l.worse} style={{marginInlineStart:"auto"}}>{good?"+":"−"}</b>}
+            </div>;
+          })}
+        </div>
+      </Focusable>
+    </PanelSectionRow>)}
+    {action("‹ "+l.back,back)}
+  </PanelSection>;
+}
 function Game({s}:{s:State}){
   const [sort,change] = useState(s.initialSort);
   useEffect(()=>change(s.initialSort),[s.initialSort]);
   const [settings,configure]=useState(false);
   const [selected,select] = useState<Report>();
+  const [picking,pick]=useState(false);
+  const [second,setSecond]=useState<Report>();
+  const [only,setOnly]=useState(false);
   const [posting,post] = useState(false);
   const [reading,show] = useState("");
   const [limit,more] = useState(10);
@@ -345,6 +425,8 @@ function Game({s}:{s:State}){
   const l=L();
   const goBack=()=>{
     if(settings){configure(false);panelLookup()}
+    else if(second)setSecond(undefined);
+    else if(picking)pick(false);
     else if(selected)select(undefined);
     else if(posting)post(false);
   };
@@ -352,7 +434,7 @@ function Game({s}:{s:State}){
     const action=settings||selected||posting?{run:goBack,label:l.back}:undefined;
     setBack(action);
     return ()=>{if(backAction===action)setBack()};
-  },[settings,selected,posting,l.back]);
+  },[settings,selected,posting,picking,second,l.back]);
   const measure = ()=>sample().then(v=>show(v||l.unplug)).catch(()=>show(l.error));
   const head = <PanelSection>
     <PanelSectionRow><div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",padding:"6px 0 10px",overflowWrap:"anywhere"}}>
@@ -375,12 +457,25 @@ function Game({s}:{s:State}){
     {action(l.login+" · ShareDeck ↗",()=>open("https://sharedeck.games/"))}
     {action(l.report+" · ShareDeck ↗",()=>open("https://sharedeck.games/apps/"+s.id+"/reports/new"))}
   </PanelSection></>;
+  if(selected && second)return <>{head}{compareReports(selected,second,only,()=>setOnly(!only),goBack)}</>;
+  if(selected && picking){
+    const choices=rows.filter(r=>r!==selected);
+    return <>{head}<PanelSection title={l.chooseSecond}>
+      {action("‹ "+l.back,goBack)}
+      {choices.slice(0,limit).map((r,i)=><PanelSectionRow key={r.url+String(i)}>
+        <DialogButton className="dt-report" style={{padding:0,width:"100%",minWidth:0,height:"auto"}}
+          onClick={()=>{setOnly(false);setSecond(r)}}>{card(r)}</DialogButton>
+      </PanelSectionRow>)}
+      {choices.length>limit&&action(l.more,()=>more(limit+10))}
+    </PanelSection></>;
+  }
   if(selected){
     const graphics=["Экран","Графика","Разрешение","Фильтр","Масштаб","Half Rate Shading","Allow Tearing","Заметки"];
     const entries=Object.entries({...selected.details,"TDP":power(selected.tdp)}).filter(([,v])=>v!=null&&v!=="");
     return <>{head}<PanelSection>
       {action("‹ "+l.profiles,goBack)}
       <PanelSectionRow>{card(selected,true)}</PanelSectionRow>
+      {rows.length>1&&action(l.compare,()=>pick(true))}
       {selected.battery.startsWith("≈") && <PanelSectionRow><small>≈ {l.estimate}</small></PanelSectionRow>}
     </PanelSection>
     {[false,true].map(g=>{

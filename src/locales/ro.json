@@ -82,5 +82,11 @@
   "tearing": "Permite ruperea imaginii",
   "shading": "Umbrire la jumătate de frecvență",
   "preset": "Implicit",
-  "conflict": "Există un alt fișier cu același nume în Downloads."
+  "conflict": "Există un alt fișier cu același nume în Downloads.",
+  "compare": "Compară",
+  "chooseSecond": "Alege al doilea profil",
+  "diffOnly": "Doar diferențele",
+  "identical": "Nicio diferență",
+  "better": "Mai bine",
+  "worse": "Mai slab"
 }

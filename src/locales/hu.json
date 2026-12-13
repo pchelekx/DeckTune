@@ -82,5 +82,11 @@
   "tearing": "Képtörés engedélyezése",
   "shading": "Árnyalás fél frekvencián",
   "preset": "Alapértelmezett",
-  "conflict": "A Downloads mappában már van egy másik ilyen nevű fájl."
+  "conflict": "A Downloads mappában már van egy másik ilyen nevű fájl.",
+  "compare": "Összehasonlítás",
+  "chooseSecond": "Válassz másik profilt",
+  "diffOnly": "Csak az eltérések",
+  "identical": "Nincs eltérés",
+  "better": "Jobb",
+  "worse": "Rosszabb"
 }

@@ -82,5 +82,11 @@
   "tearing": "Benarkan koyakan skrin",
   "shading": "Pelorekan separuh kadar",
   "preset": "Lalai",
-  "conflict": "Terdapat fail lain dengan nama yang sama dalam Downloads."
+  "conflict": "Terdapat fail lain dengan nama yang sama dalam Downloads.",
+  "compare": "Bandingkan",
+  "chooseSecond": "Pilih profil kedua",
+  "diffOnly": "Perbezaan sahaja",
+  "identical": "Tiada perbezaan",
+  "better": "Lebih baik",
+  "worse": "Lebih buruk"
 }

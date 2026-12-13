@@ -82,5 +82,11 @@
   "tearing": "允许画面撕裂",
   "shading": "半速率着色",
   "preset": "默认",
-  "conflict": "Downloads 中已有同名的其他文件。"
+  "conflict": "Downloads 中已有同名的其他文件。",
+  "compare": "比较",
+  "chooseSecond": "选择第二个配置",
+  "diffOnly": "仅显示差异",
+  "identical": "没有差异",
+  "better": "更好",
+  "worse": "更差"
 }

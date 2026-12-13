@@ -82,5 +82,11 @@
   "tearing": "Cho phép xé hình",
   "shading": "Đổ bóng ở nửa tốc độ",
   "preset": "Mặc định",
-  "conflict": "Đã có tệp khác cùng tên trong Downloads."
+  "conflict": "Đã có tệp khác cùng tên trong Downloads.",
+  "compare": "So sánh",
+  "chooseSecond": "Chọn cấu hình thứ hai",
+  "diffOnly": "Chỉ hiện điểm khác biệt",
+  "identical": "Không có khác biệt",
+  "better": "Tốt hơn",
+  "worse": "Kém hơn"
 }

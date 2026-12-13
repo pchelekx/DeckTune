@@ -82,5 +82,11 @@
   "tearing": "Tillåt bildrivning",
   "shading": "Skuggning med halv frekvens",
   "preset": "Standard",
-  "conflict": "Det finns en annan fil med samma namn i Downloads."
+  "conflict": "Det finns en annan fil med samma namn i Downloads.",
+  "compare": "Jämför",
+  "chooseSecond": "Välj en andra profil",
+  "diffOnly": "Endast skillnader",
+  "identical": "Inga skillnader",
+  "better": "Bättre",
+  "worse": "Sämre"
 }

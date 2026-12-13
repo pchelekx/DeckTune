@@ -43,13 +43,14 @@ for(const id of languages){
  await wait();tick();await wait();
  function render(){
    n=0;
-   const buttons=[],menus=[],cards=[],texts=[];
+   const results=[],buttons=[],menus=[],cards=[],texts=[];
    function visit(node){
     if(Array.isArray(node))return node.forEach(visit);
     if(typeof node==="string"){texts.push(node);return}
     if(!node?.props)return;
     if(typeof node.type==="function")return visit(node.type(node.props));
     const p=node.props;
+    if(p['data-result'])results.push([p['data-result'],p.children[1].props.children]);
     if(p.onClick)buttons.push(p);
     if(p.onChange)menus.push(p);
     if(p.className==="dt-card") cards.push(p);
@@ -57,7 +58,7 @@ for(const id of languages){
     visit(p.children);
    }
    visit(plugin.content);
-   return {buttons,menus,cards,texts};
+   return {buttons,menus,cards,texts,results};
  }
  const l=catalog[id];
  render().buttons.find(btn=>btn.children===l.find).onClick();await wait();
@@ -72,7 +73,25 @@ for(const id of languages){
  assert(details.texts.includes(l.tdp));
  assert(details.texts.includes("7 "+translate(id,"Вт")));
  assert(details.texts.includes(l.power+(id==="ru"?" (Вт)":" (W)")));
- details.buttons[0].onClick();
+ details.buttons.find(b=>b.children===l.compare).onClick();
+ const picker=render();
+ assert.equal(picker.cards.length,2);
+ assert(!picker.texts.includes("LCD"));
+ picker.buttons.find(b=>b.children?.props?.className==="dt-card").onClick();
+ const pair=render();
+ assert(pair.texts.includes("60")&&pair.texts.includes("45"));
+ assert(pair.texts.includes("10"));
+ assert.deepEqual(pair.results.slice(0,2),[["better","60"],["worse","45"]]);
+ assert.deepEqual(pair.results.slice(2,8).map(([v])=>v),["worse","better","neutral","neutral","neutral","neutral"]);
+ pair.buttons.find(b=>String(b.children).includes(l.diffOnly)).onClick();
+ const diff=render();
+ assert(!diff.texts.includes("10"));
+ assert(diff.texts.includes("45"));
+ diff.buttons[0].onClick();
+ assert.equal(render().cards.length,2);
+ render().buttons[0].onClick();
+ assert.equal(render().cards.length,1);
+ render().buttons[0].onClick();
  assert.equal(render().cards.length,3);
  plugin.onDismount();
 }

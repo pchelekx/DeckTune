@@ -82,5 +82,11 @@
   "tearing": "Povolit trhání obrazu",
   "shading": "Stínování s poloviční frekvencí",
   "preset": "Výchozí",
-  "conflict": "Ve složce Downloads je jiný soubor se stejným názvem."
+  "conflict": "Ve složce Downloads je jiný soubor se stejným názvem.",
+  "compare": "Porovnat",
+  "chooseSecond": "Vyberte druhý profil",
+  "diffOnly": "Pouze rozdíly",
+  "identical": "Žádné rozdíly",
+  "better": "Lepší",
+  "worse": "Horší"
 }

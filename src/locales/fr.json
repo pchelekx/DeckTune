@@ -82,5 +82,11 @@
   "tearing": "Autoriser le déchirement de l’image",
   "shading": "Ombrage à demi-fréquence",
   "preset": "Par défaut",
-  "conflict": "Un autre fichier du même nom existe dans Downloads."
+  "conflict": "Un autre fichier du même nom existe dans Downloads.",
+  "compare": "Comparer",
+  "chooseSecond": "Choisissez un second profil",
+  "diffOnly": "Différences uniquement",
+  "identical": "Aucune différence",
+  "better": "Mieux",
+  "worse": "Moins bien"
 }

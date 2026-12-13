@@ -82,5 +82,11 @@
   "tearing": "Tillad billedrivning",
   "shading": "Skyggelægning ved halv frekvens",
   "preset": "Standard",
-  "conflict": "Der er en anden fil med samme navn i Downloads."
+  "conflict": "Der er en anden fil med samme navn i Downloads.",
+  "compare": "Sammenlign",
+  "chooseSecond": "Vælg en anden profil",
+  "diffOnly": "Kun forskelle",
+  "identical": "Ingen forskelle",
+  "better": "Bedre",
+  "worse": "Dårligere"
 }

@@ -82,5 +82,11 @@
   "tearing": "Ekran yırtılmasına izin ver",
   "shading": "Yarı hızda gölgelendirme",
   "preset": "Varsayılan",
-  "conflict": "Downloads klasöründe aynı adlı başka bir dosya var."
+  "conflict": "Downloads klasöründe aynı adlı başka bir dosya var.",
+  "compare": "Karşılaştır",
+  "chooseSecond": "İkinci profili seçin",
+  "diffOnly": "Yalnızca farklar",
+  "identical": "Fark yok",
+  "better": "Daha iyi",
+  "worse": "Daha kötü"
 }
