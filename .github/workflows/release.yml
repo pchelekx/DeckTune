@@ -54,3 +54,28 @@ jobs:
           args=(--verify-tag --title "DeckTune $RELEASE_TAG" --generate-notes)
           if [[ "$RELEASE_TAG" == *-* ]]; then args+=(--prerelease); fi
           gh release create "$RELEASE_TAG" DeckTune.zip "${args[@]}"
+
+  readme:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: decktune-readme
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Refresh both download buttons
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/update-readme.mjs || (sleep 10 && node .github/update-readme.mjs)
+          git add README.md README.ru.md
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update DeckTune download links"
+          git push origin HEAD:main

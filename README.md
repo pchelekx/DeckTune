@@ -2,11 +2,13 @@
   <img src="assets/logo/DeckTune-256.png" width="104" height="104" alt="DeckTune">
 </p>
 <h1 align="center">DeckTune</h1>
-<p align="center">Compare FPS, battery life and TDP limits for the game running on your Steam Deck.</p>
+<p align="center">Compare profiles for your current game, estimate remaining playtime and apply SteamOS settings directly from Decky.</p>
 <p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
+<!-- download:start -->
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.5.1-beta.3/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.5.1_beta.3-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download DeckTune 0.5.1 beta.3 ZIP"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.6.0-beta.7/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.6.0--beta.7-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download ZIP · DeckTune v0.6.0-beta.7"></a>
 </p>
+<!-- download:end -->
 
 <p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
@@ -14,12 +16,20 @@ AI was used.
 
 ## Get started
 
-1. Install [Decky Loader](https://decky.xyz/) and download [DeckTune 0.5.1-beta.3](https://github.com/pchelekx/DeckTune/releases/download/v0.5.1-beta.3/DeckTune.zip) to your Deck. Keep the ZIP intact.
+1. Install [Decky Loader](https://decky.xyz/) and download **DeckTune.zip** using the button above to your Deck. Keep the ZIP intact.
 2. In Gaming Mode, press **••• → Decky → ⚙**. Enable Decky’s developer mode.
 3. Under **Developer**, select **Install Plugin from ZIP File** and choose the downloaded file.
 4. Launch a Steam game, then open **••• → Decky → DeckTune**. Select **Find profiles**. Press **A** on a profile to see the full settings.
 
-> **Beta** · Automated tests pass. Testing on physical Steam Deck hardware is still pending. Apply settings manually in SteamOS and the game’s graphics menu.
+## Compare and apply settings
+
+1. Open a report, select **Compare** and pick a second profile. **Differences only** hides matching values. A green plus marks higher average FPS, longer battery life or lower total power draw. FPS and TDP limits stay neutral.
+2. Go back to the report, select **Apply** and choose the settings you want. Available controls come first. Unavailable settings appear below in grey with a reason.
+3. Confirm your selection. DeckTune enables the SteamOS profile for the running game, checks its ID and shows the result for each setting.
+
+Depending on the report and hardware, you can change FPS and TDP limits, GPU clock, refresh rate, scaling mode and filter, sharpness, VRR and tearing. On OLED, you can choose a 60 FPS cap for an uncapped LCD report. Adjust in-game graphics manually.
+
+> In beta builds, available settings depend on your Steam client version. Check the Performance menu after applying a profile and [report any discrepancies](https://github.com/pchelekx/DeckTune/issues).
 
 ## Choose a profile
 
@@ -31,7 +41,7 @@ DeckTune shows your model first. Use **Sort** to prioritize battery life, FPS, O
 | [SteamDeckHQ](https://steamdeckhq.com/) | Editorial presets with target FPS, graphics options and reported battery life when available. |
 | [Deck Verified Games](https://deckverified.games/) | Community reports with target FPS ranges. DeckTune filters the first 50 open GitHub search results by Steam App ID and device. |
 
-**TDP and battery life** · A player might set a 10 W TDP limit while the whole Deck draws 15 W. At that draw, a 50 Wh OLED battery would last about 3 h 20 min. Estimates marked **≈** use 50 Wh for OLED and 40 Wh for LCD. Battery health, brightness and the scene can change the result.
+**How much playtime is left?** Cards and comparisons show a forecast next to the current charge. For example, 25 Wh remaining at 10 W total draw gives about 2 h 30 min. If power draw is missing, DeckTune scales a single full-charge estimate by your battery percentage when available. The TDP limit is excluded from this calculation.
 
 ## Settings
 
@@ -41,7 +51,7 @@ Settings also lets you change launch notifications and default sorting. Preferen
 
 ### Updates
 
-Choose **Settings → Updates → Check for updates**. This manual check requests public releases directly from GitHub without the game ID. Beta builds check both beta and stable releases. Stable builds check stable releases only. From 0.5.1, the download button saves a verified ZIP to ~/Downloads without the Steam browser. For older versions, use a browser in Desktop Mode. For a first install, download **DeckTune.zip** and install it through **Developer → Install Plugin from ZIP File**.
+Choose **Settings → Updates → Check for updates**. This manual check requests public releases directly from GitHub without the game ID. Beta builds check both beta and stable releases. Stable builds check stable releases only. Select **Download ZIP**. DeckTune verifies the SHA-256 digest and saves the archive in `~/Downloads`. Install it through **Developer → Install Plugin from ZIP File** in Decky.
 
 ### Network and privacy
 
@@ -67,11 +77,7 @@ Use Node.js 24, pnpm 11 and Python 3.
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-node test_ui.mjs
-node test_settings.mjs
-node test_locales.mjs
-node test_privacy.mjs
-node test_updates.mjs
+pnpm test
 python -m unittest
 ```
 
