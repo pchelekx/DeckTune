@@ -40,6 +40,9 @@ importers:
       rollup:
         specifier: ^4.53.3
         version: 4.70.2
+      terser:
+        specifier: 5.51.4
+        version: 5.51.4
       typescript:
         specifier: ^5.6.2
         version: 5.9.3

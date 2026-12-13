@@ -88,5 +88,7 @@
   "diffOnly": "Chỉ hiện điểm khác biệt",
   "identical": "Không có khác biệt",
   "better": "Tốt hơn",
-  "worse": "Kém hơn"
+  "worse": "Kém hơn",
+  "enableProfile": "Bật hồ sơ trò chơi và áp dụng cài đặt",
+  "apply": "Áp dụng"
 }

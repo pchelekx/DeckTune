@@ -88,5 +88,7 @@
   "diffOnly": "違いのみ表示",
   "identical": "違いはありません",
   "better": "優位",
-  "worse": "劣位"
+  "worse": "劣位",
+  "enableProfile": "ゲーム別プロファイルを有効にして設定を適用",
+  "apply": "適用"
 }

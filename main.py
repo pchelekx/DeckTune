@@ -23,6 +23,12 @@ def number(value):
     return float(match[0]) if match else 0
 
 
+def batteries():
+    for bat in Path("/sys/class/power_supply").glob("BAT*"):
+        if read(bat / "scope") != "Device" and read(bat / "present") != "0":
+            yield bat
+
+
 def duration(minutes):
     return f"{minutes // 60} ч {minutes % 60:02} мин" if minutes else ""
 
@@ -117,8 +123,20 @@ class Plugin:
     async def device(self):
         return model(" ".join(read("/sys/class/dmi/id/" + f) for f in ("board_name", "product_name")))
 
+    async def battery_state(self):
+        for bat in batteries():
+            raw = read(bat / "capacity")
+            if not raw.isdecimal() or not 0 <= int(raw) <= 100:
+                continue
+            percent = int(raw)
+            wh = number(read(bat / "energy_now")) / 1e6
+            if not wh:
+                wh = number(read(bat / "energy_full")) * percent / 1e8
+            return {"percent": percent, "wh": wh if 0 < wh <= 55 else None}
+        return None
+
     async def sample(self):
-        for bat in Path("/sys/class/power_supply").glob("BAT*"):
+        for bat in batteries():
             if read(bat / "status") != "Discharging":
                 continue
             watts = number(read(bat / "power_now")) / 1e6

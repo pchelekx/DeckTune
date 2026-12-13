@@ -88,5 +88,7 @@
   "diffOnly": "Bare forskjeller",
   "identical": "Ingen forskjeller",
   "better": "Bedre",
-  "worse": "Dårligere"
+  "worse": "Dårligere",
+  "enableProfile": "Aktiver spillprofilen og bruk innstillingene",
+  "apply": "Bruk"
 }

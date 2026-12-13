@@ -88,5 +88,7 @@
   "diffOnly": "Csak az eltérések",
   "identical": "Nincs eltérés",
   "better": "Jobb",
-  "worse": "Rosszabb"
+  "worse": "Rosszabb",
+  "enableProfile": "Játékprofil bekapcsolása és beállítások alkalmazása",
+  "apply": "Alkalmaz"
 }

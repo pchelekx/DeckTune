@@ -88,5 +88,7 @@
   "diffOnly": "차이점만 표시",
   "identical": "차이점 없음",
   "better": "더 좋음",
-  "worse": "더 나쁨"
+  "worse": "더 나쁨",
+  "enableProfile": "게임별 프로필 활성화 및 설정 적용",
+  "apply": "적용"
 }

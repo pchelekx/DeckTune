@@ -88,5 +88,7 @@
   "diffOnly": "Alleen verschillen",
   "identical": "Geen verschillen",
   "better": "Beter",
-  "worse": "Slechter"
+  "worse": "Slechter",
+  "enableProfile": "Spelprofiel inschakelen en instellingen toepassen",
+  "apply": "Toepassen"
 }

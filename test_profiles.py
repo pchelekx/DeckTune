@@ -7,4 +7,15 @@ class Tests(unittest.TestCase):
     def test_device(self):
         self.assertEqual([main.model(v) for v in ("Galileo", "Jupiter", "Other")], ["OLED", "LCD", ""])
 
-
+    def test_battery_state(self):
+        import asyncio
+        from pathlib import Path
+        values = {"capacity": "50", "energy_now": "23800000", "energy_full": "49000000"}
+        with patch.object(Path, "glob", return_value=[Path("BAT1")]), patch("main.read", side_effect=lambda path: values.get(path.name, "")):
+            def read_battery():
+                return asyncio.run(main.Plugin().battery_state())
+            self.assertEqual(read_battery(), {"percent": 50, "wh": 23.8})
+            del values["energy_now"]
+            self.assertEqual(read_battery()["wh"], 24.5)
+            values["capacity"] = "101"
+            self.assertIsNone(read_battery())

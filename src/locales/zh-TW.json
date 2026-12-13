@@ -88,5 +88,7 @@
   "diffOnly": "只顯示差異",
   "identical": "沒有差異",
   "better": "較佳",
-  "worse": "較差"
+  "worse": "較差",
+  "enableProfile": "啟用遊戲專屬設定檔並套用設定",
+  "apply": "套用"
 }

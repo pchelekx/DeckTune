@@ -88,5 +88,7 @@
   "diffOnly": "Yalnızca farklar",
   "identical": "Fark yok",
   "better": "Daha iyi",
-  "worse": "Daha kötü"
+  "worse": "Daha kötü",
+  "enableProfile": "Oyun profilini etkinleştir ve ayarları uygula",
+  "apply": "Uygula"
 }

@@ -88,5 +88,7 @@
   "diffOnly": "Doar diferențele",
   "identical": "Nicio diferență",
   "better": "Mai bine",
-  "worse": "Mai slab"
+  "worse": "Mai slab",
+  "enableProfile": "Activează profilul jocului și aplică setările",
+  "apply": "Aplică"
 }

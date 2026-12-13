@@ -88,5 +88,7 @@
   "diffOnly": "Vain erot",
   "identical": "Ei eroja",
   "better": "Parempi",
-  "worse": "Huonompi"
+  "worse": "Huonompi",
+  "enableProfile": "Ota peliprofiili käyttöön ja käytä asetuksia",
+  "apply": "Käytä"
 }

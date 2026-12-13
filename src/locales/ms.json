@@ -88,5 +88,7 @@
   "diffOnly": "Perbezaan sahaja",
   "identical": "Tiada perbezaan",
   "better": "Lebih baik",
-  "worse": "Lebih buruk"
+  "worse": "Lebih buruk",
+  "enableProfile": "Aktifkan profil permainan dan gunakan tetapan",
+  "apply": "Gunakan"
 }

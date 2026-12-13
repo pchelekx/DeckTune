@@ -88,5 +88,7 @@
   "diffOnly": "仅显示差异",
   "identical": "没有差异",
   "better": "更好",
-  "worse": "更差"
+  "worse": "更差",
+  "enableProfile": "启用游戏专属配置并应用设置",
+  "apply": "应用"
 }

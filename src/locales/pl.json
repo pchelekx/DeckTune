@@ -88,5 +88,7 @@
   "diffOnly": "Tylko różnice",
   "identical": "Brak różnic",
   "better": "Lepiej",
-  "worse": "Gorzej"
+  "worse": "Gorzej",
+  "enableProfile": "Włącz profil gry i zastosuj ustawienia",
+  "apply": "Zastosuj"
 }

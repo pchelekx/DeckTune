@@ -88,5 +88,7 @@
   "diffOnly": "Pouze rozdíly",
   "identical": "Žádné rozdíly",
   "better": "Lepší",
-  "worse": "Horší"
+  "worse": "Horší",
+  "enableProfile": "Zapnout profil hry a použít nastavení",
+  "apply": "Použít"
 }
