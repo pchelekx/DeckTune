@@ -90,5 +90,8 @@
   "better": "Bedre",
   "worse": "Dårligere",
   "enableProfile": "Aktivér spilprofilen og anvend indstillinger",
-  "apply": "Anvend"
+  "apply": "Anvend",
+  "favorites": "Favoritter",
+  "undo": "Fortryd",
+  "active": "Aktiv"
 }

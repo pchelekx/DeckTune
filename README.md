@@ -10,7 +10,9 @@
 </p>
 <!-- download:end -->
 
-<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
+<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a**Favorites and undo.** Select ☆ in a report to bookmark it. Filter loaded reports by Favorites. Active tracks the selected settings of your last applied profile. Undo changes restores the previous values during this game session. Leaving the game or reloading the plugin clears undo history.
+
+> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
 AI was used.
 
@@ -23,7 +25,7 @@ AI was used.
 
 ## Compare and apply settings
 
-1. Open a report, select **Compare** and pick a second profile. **Differences only** hides matching values. A green plus marks higher average FPS, longer battery life or lower total power draw. FPS and TDP limits stay neutral.
+1. Open a report, select **Compare** and pick a second profile. **Differences only** hides matching values. A green plus marks higher average FPS, longer battery life or lower total power draw. The plus also marks lower TDP limits, higher resolutions, earlier dates, higher FPS limits and higher refresh rates.
 2. Go back to the report, select **Apply** and choose the settings you want. Available controls come first. Unavailable settings appear below in grey with a reason.
 3. Confirm your selection. DeckTune enables the SteamOS profile for the running game, checks its ID and shows the result for each setting.
 
@@ -51,7 +53,7 @@ Settings also lets you change launch notifications and default sorting. Preferen
 
 ### Updates
 
-Choose **Settings → Updates → Check for updates**. This manual check requests public releases directly from GitHub without the game ID. Beta builds check both beta and stable releases. Stable builds check stable releases only. Select **Download ZIP**. DeckTune verifies the SHA-256 digest and saves the archive in `~/Downloads`. Install it through **Developer → Install Plugin from ZIP File** in Decky.
+Choose **Settings → Updates → Check for updates**. By default, DeckTune also checks for updates on game launch and caches the result for an hour. You can turn these alerts off separately. The GitHub request excludes the game ID. Beta builds check both beta and stable releases. Stable builds check stable releases only. Select **Download ZIP**. DeckTune verifies the SHA-256 digest and saves the archive in `~/Downloads`. Install it through **Developer → Install Plugin from ZIP File** in Decky.
 
 ### Network and privacy
 

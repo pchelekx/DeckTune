@@ -90,5 +90,8 @@
   "better": "Daha iyi",
   "worse": "Daha kötü",
   "enableProfile": "Oyun profilini etkinleştir ve ayarları uygula",
-  "apply": "Uygula"
+  "apply": "Uygula",
+  "favorites": "Favoriler",
+  "undo": "Değişiklikleri geri al",
+  "active": "Etkin"
 }

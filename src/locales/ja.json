@@ -90,5 +90,8 @@
   "better": "優位",
   "worse": "劣位",
   "enableProfile": "ゲーム別プロファイルを有効にして設定を適用",
-  "apply": "適用"
+  "apply": "適用",
+  "favorites": "お気に入り",
+  "undo": "変更を元に戻す",
+  "active": "適用中"
 }

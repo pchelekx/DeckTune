@@ -205,6 +205,61 @@ export async function inspectJobs(
     .sort((a, b) => Number(!!a.reason) - Number(!!b.reason));
 }
 
+type UndoStep = { read: () => unknown; before: unknown; after: unknown; restore: () => unknown };
+type History = { id: string; key: string; steps: UndoStep[]; checks: (() => boolean)[]; complete: boolean };
+let history: History | undefined;
+export function clearHistory() {
+  history = undefined;
+}
+export function canUndo(id: string) {
+  return history?.id === id && history.steps.length > 0;
+}
+export function activeKey(id: string) {
+  try {
+    return history?.id === id &&
+      history.complete &&
+      history.checks.length &&
+      history.checks.every((check) => check())
+      ? history.key
+      : "";
+  } catch {
+    return "";
+  }
+}
+export async function undoGame(id: string, active: () => unknown, host: Host = window as unknown as Host) {
+  if (running || !canUndo(id)) return false;
+  const record = history!;
+  const current = () =>
+    history === record &&
+    String(active()) === id &&
+    String(host.SystemPerfStore?.nCurrentGameID) === id &&
+    String(host.SystemPerfStore?.nActiveProfileGameID) === id;
+  running = true;
+  try {
+    if (!current()) return false;
+    if (record.steps.some((step) => step.read() !== step.before && step.read() !== step.after)) return false;
+    record.complete = false;
+    while (record.steps.length) {
+      const step = record.steps[record.steps.length - 1];
+      if (!current()) return false;
+      if (step.read() !== step.before) {
+        if (step.read() !== step.after) return false;
+        await step.restore();
+        for (let i = 0; i < 40 && step.read() !== step.before && String(active()) === id; i++)
+          await pause(75);
+        if (step.read() !== step.before) return false;
+      }
+      record.steps.pop();
+    }
+    history = undefined;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    running = false;
+  }
+}
+
 export async function applySelected(
   id: string,
   jobs: Job[],
@@ -212,6 +267,7 @@ export async function applySelected(
   screen: ScreenCheck,
   report: (i: number, status: string, detail: string) => void,
   host: Host = window as unknown as Host,
+  key = "",
 ) {
   if (running) return "busy";
   running = true;
@@ -220,6 +276,11 @@ export async function applySelected(
     // are read again before each write, even if the panel was opened earlier.
     const display = await readDisplay(screen);
     const context = { model: screen.model, display };
+    const record: History = { id, key, steps: [], checks: [], complete: false };
+    const remember = (step: UndoStep) => {
+      record.steps.push(step);
+      history = record;
+    };
     let started = false;
     const checks: { i: number; test: () => boolean }[] = [];
     for (const [i, job] of jobs.entries()) {
@@ -237,6 +298,7 @@ export async function applySelected(
         diagnose: (d) => {
           detail = d;
         },
+        remember,
         register: (test) => checks.push({ i, test }),
       });
       report(i, status, detail);
@@ -245,6 +307,15 @@ export async function applySelected(
     }
     if (checks.length) await pause(1200);
     for (const { i, test } of checks) if (!test()) report(i, "verify", "");
+    record.checks = checks.map((c) => c.test);
+    record.complete = checks.length === jobs.length && checks.every((c) => c.test());
+    if (record.complete && !record.steps.length) {
+      if (history?.id === id) {
+        history.key = key;
+        history.checks = record.checks;
+        history.complete = true;
+      } else history = record;
+    }
     return "done";
   } catch {
     return "api";
@@ -254,6 +325,7 @@ export async function applySelected(
 }
 
 type ApplyContext = {
+  remember?: (step: UndoStep) => void;
   model: string;
   display?: DisplayState;
   inspect?: boolean;
@@ -321,7 +393,7 @@ function planExtra(
   const p = () => store.msgSettingsPerApp;
   const client = (key: Key, v: number | boolean) => changes.push([key, v]);
   const number = typeof value === "number" && Number.isInteger(value);
-  let native: (() => unknown) | undefined;
+  let native: ((next: unknown) => unknown) | undefined;
   let actual: (() => unknown) | undefined;
   switch (kind) {
     case "gpu":
@@ -359,7 +431,7 @@ function planExtra(
     case "vrr":
       if (typeof value !== "boolean" || !lim?.is_vrr_supported || typeof store.SetVRREnabled !== "function")
         return "unsupported";
-      native = () => store.SetVRREnabled!(value);
+      native = (next) => store.SetVRREnabled!(next as boolean);
       actual = () => p()?.is_vrr_enabled;
       break;
     case "filter":
@@ -371,7 +443,7 @@ function planExtra(
         (lim?.split_scaling_filters_available?.length && !lim.split_scaling_filters_available.includes(value))
       )
         return "unsupported";
-      native = () => store.SetSplitScalingFilter!(value);
+      native = (next) => store.SetSplitScalingFilter!(next as number);
       actual = () => p()?.split_scaling_filter;
       break;
     case "scaler":
@@ -383,7 +455,7 @@ function planExtra(
         (lim?.split_scaling_scalers_available?.length && !lim.split_scaling_scalers_available.includes(value))
       )
         return "unsupported";
-      native = () => store.SetSplitScalingScaler!(value);
+      native = (next) => store.SetSplitScalingScaler!(next as number);
       actual = () => p()?.split_scaling_scaler;
       break;
     case "sharp":
@@ -395,7 +467,7 @@ function planExtra(
         value > (lim?.fsr_sharpness_max ?? 5)
       )
         return "sharp";
-      native = () => store.SetFSRSharpness!(value);
+      native = (next) => store.SetFSRSharpness!(next as number);
       actual = () => p()?.fsr_sharpness;
       break;
     default:
@@ -412,7 +484,7 @@ async function applyOne(
   context: ApplyContext,
 ) {
   const { tdp, fps, extra } = target;
-  const { display, inspect, diagnose, register } = context;
+  const { display, inspect, diagnose, register, remember } = context;
   try {
     const store = host.SystemPerfStore,
       api = host.SteamClient?.Settings;
@@ -440,11 +512,18 @@ async function applyOne(
     if (issue) return issue;
     if (!profile() && typeof store.SetGameSpecificProfileEnabled !== "function") return "api";
     if (!inspect && !profile()) {
+      const original = String(store.nActiveProfileGameID);
       await store.SetGameSpecificProfileEnabled(true);
       if (!(await wait(profile))) {
         diagnose?.("Game ID " + id + " · Profile ID " + store.nActiveProfileGameID);
         return current() ? "profile" : "game";
       }
+      remember?.({
+        read: () => String(store.nActiveProfileGameID),
+        before: original,
+        after: id,
+        restore: () => store.SetGameSpecificProfileEnabled(false),
+      });
       // Wait only on a real profile transition, not once per control.
       await pause(350);
       if (!profile() || !supported()) return "changed";
@@ -473,7 +552,9 @@ async function applyOne(
         if (!profile()) return "changed";
         register?.(() => profile() && actual() === value);
         if (actual() === value) return "same";
-        await native();
+        const old = actual();
+        remember?.({ read: actual, before: old, after: value, restore: () => native(old) });
+        await native(value);
         return (await wait(() => profile() && actual() === value)) ? "ok" : "verify";
       }
     }
@@ -509,7 +590,20 @@ async function applyOne(
     for (const [key, value] of changes) {
       // Settings.SetSetting targets the current context. Recheck before each write.
       if (!valid()) return result("changed");
-      if (read()?.[key] === value) continue;
+      const old = read()?.[key];
+      if (old === value) continue;
+      if (
+        old === undefined ||
+        typeof old !== typeof value ||
+        (typeof old === "number" && (!Number.isSafeInteger(old) || old < 0 || old > 65535))
+      )
+        return result("fields");
+      remember?.({
+        read: () => read()?.[key],
+        before: old,
+        after: value,
+        restore: () => api.SetSetting(encode(key, old)),
+      });
       if ((await api.SetSetting(encode(key, value))) === false) return result("verify");
       if (!(await wait(() => valid() && read()?.[key] === value))) return result("verify");
     }

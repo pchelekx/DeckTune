@@ -90,5 +90,8 @@
   "better": "Lepší",
   "worse": "Horší",
   "enableProfile": "Zapnout profil hry a použít nastavení",
-  "apply": "Použít"
+  "apply": "Použít",
+  "favorites": "Oblíbené",
+  "undo": "Vrátit změny",
+  "active": "Aktivní"
 }

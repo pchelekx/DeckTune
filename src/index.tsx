@@ -1,3 +1,5 @@
+import { activeKey, canUndo, clearHistory, undoGame } from "./performance";
+import { rankSetting, reportKey } from "./profiles";
 import { ApplyProfile, action } from "./ApplyProfile";
 import { remainingMinutes, durationLabel, type Battery } from "./battery";
 import pkg from "../package.json";
@@ -44,6 +46,9 @@ function readSearch(): Search {
 }
 type State = Results & {
   charge?: Battery;
+  favorites: string[];
+  active: string;
+  alerts: boolean;
   downloading?: boolean;
   file?: string;
   downloadError?: string;
@@ -84,6 +89,9 @@ function save(key: string, value: string) {
 }
 const relayAllowed = readSetting("relayConsent") === "yes";
 let state: State = {
+  favorites: [],
+  active: "",
+  alerts: readSetting("updateAlerts") !== "off",
   search: readSearch(),
   relay: relayAllowed,
   checked: false,
@@ -189,13 +197,59 @@ async function refreshBattery() {
     readingBattery = false;
   }
 }
+function readFavorites(id: string): string[] {
+  try {
+    const keys = JSON.parse(readSetting("favorites." + id) || "[]");
+    return Array.isArray(keys) ? keys.filter((k) => typeof k === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function toggleFavorite(id: string, key: string) {
+  if (id !== state.id) return;
+  const favorites = state.favorites.includes(key)
+    ? state.favorites.filter((v) => v !== key)
+    : [...state.favorites, key];
+  save("favorites." + id, JSON.stringify(favorites));
+  if (!state.saveFailed) update({ favorites });
+}
+let launchTimer: ReturnType<typeof setTimeout> | undefined;
+let launchGeneration = 0;
+let releaseCache: { until: number; tag: string } | undefined;
+function scheduleRelease(id: string) {
+  clearTimeout(launchTimer);
+  const generation = ++launchGeneration;
+  if (!id || !state.alerts) return;
+  launchTimer = setTimeout(async () => {
+    if (!releaseCache || releaseCache.until <= Date.now()) await checkRelease(true);
+    if (generation !== launchGeneration || !state.alerts || String(Router.MainRunningApp?.appid) !== id)
+      return;
+    const tag = releaseCache?.tag;
+    if (tag && releaseCache!.until > Date.now())
+      toaster.toast({
+        title: "DeckTune",
+        body: L().available + " " + tag + " · " + L().settings + " → " + L().updates,
+        duration: 6000,
+        playSound: false,
+        showToast: true,
+      });
+  }, 3500);
+}
 function poll() {
   if (listeners.size && state.id && Date.now() >= batteryDue) void refreshBattery();
   const app = Router.MainRunningApp;
   const n = Number(app?.appid);
   const id =
     n > 0 && n < 2147483648 && ![228980, 1070560, 1391110, 1493710, 1887720].includes(n) ? String(n) : "";
-  if (state.id !== id) void lookup(id, app?.display_name || id);
+  if (state.id !== id) {
+    clearHistory();
+    scheduleRelease(id);
+    update({ favorites: readFavorites(id), active: "" });
+    void lookup(id, app?.display_name || id);
+  } else if (listeners.size && id) {
+    const active = activeKey(id);
+    if (active !== state.active) update({ active });
+  }
 }
 
 const saveZip = callable<[string], { file?: string; error?: string }>("download_update");
@@ -213,16 +267,22 @@ async function downloadZip(tag: string) {
     update({ downloading: false });
   }
 }
-async function checkRelease() {
+async function checkRelease(automatic = false) {
   if (updateRequest || state.downloading) return;
   const ctl = new AbortController();
   updateRequest = ctl;
-  update({ release: "pending", file: undefined, downloadError: undefined });
+  if (!automatic) update({ release: "pending", file: undefined, downloadError: undefined });
   try {
     const tag = await checkUpdates(installedTag, fetchNoCors, ctl);
-    if (updateRequest === ctl) update({ release: tag || "current" });
+    if (updateRequest === ctl) {
+      releaseCache = { tag, until: Date.now() + 3600000 };
+      update({
+        release: tag || "current",
+        ...(tag !== state.release ? { file: undefined, downloadError: undefined } : {}),
+      });
+    }
   } catch {
-    if (updateRequest === ctl) update({ release: "failed" });
+    if (!automatic && updateRequest === ctl) update({ release: "failed" });
   } finally {
     if (updateRequest === ctl) updateRequest = undefined;
   }
@@ -248,6 +308,11 @@ function updatePanel(s: State) {
           )}
         </div>
       </PanelSectionRow>
+      {action(l.notifications + " · " + l.launch + " · " + (s.alerts ? l.on : l.off), () => {
+        save("updateAlerts", s.alerts ? "off" : "on");
+        update({ alerts: !s.alerts });
+        scheduleRelease(s.id);
+      })}
       {!s.downloading && s.release !== "pending" && action(l.check, () => void checkRelease())}
       {tag && !s.downloading && !s.file && action(l.zip + " ↓", () => void downloadZip(tag))}
       {s.downloading && <PanelSectionRow>{l.loading}</PanelSectionRow>}
@@ -526,6 +591,8 @@ function card(r: Report, full = false) {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontSize: 13 }}>
+        {state.favorites.includes(reportKey(r)) && <span style={{ color: "#ffd267" }}>★</span>}
+        {state.active === reportKey(r) && <strong style={{ color: "#86edbc" }}>{L().active}</strong>}
         {badge(r.model)}
         <b
           dir="auto"
@@ -585,66 +652,16 @@ function power(v: Report["tdp"]) {
 function open(url: string) {
   Navigation.NavigateToExternalWeb(url);
 }
-// TitleView is a sibling of the content, so only share the current back action.
-type BackAction = { run: () => void; label: string };
-let backAction: BackAction | undefined;
-const titleListeners = new Set<(action?: BackAction) => void>();
-function setBack(action?: BackAction) {
-  backAction = action;
-  titleListeners.forEach((listener) => listener(action));
-}
 function DeckTitle() {
-  const [back, set] = useState<BackAction | undefined>(backAction);
-  useEffect(() => {
-    titleListeners.add(set);
-    set(backAction);
-    return () => {
-      titleListeners.delete(set);
-    };
-  }, []);
   return (
     <span className="decktune-title" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-      {back && (
-        <DialogButton
-          className="dt-page-back"
-          style={{ height: 28, width: 40, minWidth: 0, padding: "0 12px" }}
-          onOKActionDescription={back.label}
-          onClick={back.run}
-        >
-          <svg
-            aria-label={back.label}
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ display: "block" }}
-          >
-            <path d="M7 2L1 8L7 14M2 8H15" />
-          </svg>
-        </DialogButton>
-      )}
       <Mark />
       DeckTune
     </span>
   );
 }
-// Scope the replacement to Decky's back button immediately before our title.
-
 const panelCss = `
-  :is(button,[role="button"]):has(+ .decktune-title > .dt-page-back) {display:none!important}
-  :has(> .decktune-title) {
-    background: #171d25 !important;
-    z-index: 20;
-    min-height: 48px;
-    flex-shrink: 0;
-    align-items: center;
-    box-shadow: 0 1px 0 #ffffff17, 0 4px 8px #0002;
-  }
-  .decktune-ui {isolation:isolate; min-width:0}
+  .decktune-ui {overflow-anchor:none;isolation:isolate; min-width:0; padding-top:var(--dt-gap,56px);box-sizing:border-box}
   .decktune-ui button {white-space:normal;overflow-wrap:anywhere;height:auto}
   .decktune-ui :is(button,[tabindex]) {scroll-margin-top:64px}
   .decktune-ui .dt-report {
@@ -659,28 +676,84 @@ const panelCss = `
     box-shadow:inset 0 0 0 2px #6ac9ff;background:#263e53!important;
   }
 `;
-function keepFocusVisible(e: React.FocusEvent<HTMLDivElement>) {
-  const root = e.currentTarget,
-    target = e.target as HTMLElement;
-  const title = root.ownerDocument.querySelector(".decktune-title")?.parentElement;
-  if (!title) return;
-  requestAnimationFrame(() => {
-    if (!root.isConnected || !target.matches(":focus-within")) return;
-    const edge = title.getBoundingClientRect().bottom + 8;
-    const top = target.getBoundingClientRect().top;
-    for (let parent = root.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-      if (
-        parent.scrollHeight <= parent.clientHeight ||
-        !/auto|scroll/.test(getComputedStyle(parent).overflowY)
-      )
-        continue;
-      if (root.querySelector("button") === target) parent.scrollTop = 0;
-      else if (top < edge) parent.scrollTop -= edge - top;
+// Decky can restore its previous scroll offset after mounting the panel.
+function positionPanel(root: HTMLDivElement | null) {
+  const win = root?.ownerDocument.defaultView;
+  if (!root || !win) return;
+  const doc = root.ownerDocument;
+  let viewport: HTMLElement | null = null;
+  for (let el = root.parentElement; el && el !== doc.body; el = el.parentElement) {
+    if (/auto|scroll/.test(win.getComputedStyle(el).overflowY)) {
+      viewport = el;
       break;
     }
-  });
+  }
+  let frame = 0,
+    openingUntil = 0;
+  const measure = () => {
+    frame = 0;
+    if (!root.isConnected || doc.hidden) return;
+    const title = doc.querySelector(".decktune-title")?.parentElement;
+    if (!title) return;
+    const rect = title.getBoundingClientRect();
+    if (!rect.height) return;
+    if (viewport && viewport.scrollTop > 0 && win.performance.now() < openingUntil) {
+      viewport.scrollTop = 0;
+    }
+    const overlap = rect.bottom - root.getBoundingClientRect().top;
+    // Measure the resting position even when Steam has already scrolled down.
+    const gap = Math.min(rect.height + 8, Math.max(8, overlap - (viewport?.scrollTop ?? 0) + 8));
+    root.style.setProperty("--dt-gap", gap + "px");
+    root.style.clipPath = overlap > 0 ? "inset(" + overlap + "px 0 0)" : "";
+  };
+  const schedule = () => {
+    if (!frame) frame = win.requestAnimationFrame(measure);
+  };
+  const opened = () => {
+    openingUntil = win.performance.now() + 450;
+    schedule();
+  };
+  const interaction = () => {
+    openingUntil = 0;
+  };
+  // Moving past the header is normal navigation. Never pull the user back while reading.
+  const focus = (event: FocusEvent) => {
+    const first = root.querySelector('button,[tabindex="0"]');
+    if (event.target === first) opened();
+    else if (event.target instanceof win.HTMLElement) {
+      const header = doc.querySelector(".decktune-title")?.parentElement;
+      const bottom =
+        event.target.getBoundingClientRect().bottom -
+        (viewport?.getBoundingClientRect().top ?? 0) +
+        (viewport?.scrollTop ?? 0);
+      if (!viewport || bottom > viewport.clientHeight - (header?.clientHeight ?? 0)) interaction();
+    }
+  };
+  const observer = new win.ResizeObserver(schedule);
+  observer.observe(root);
+  if (viewport) observer.observe(viewport);
+  const header = doc.querySelector(".decktune-title")?.parentElement;
+  if (header) observer.observe(header);
+  viewport?.addEventListener("scroll", schedule, { passive: true });
+  viewport?.addEventListener("wheel", interaction, { passive: true });
+  viewport?.addEventListener("touchstart", interaction, { passive: true });
+  root.addEventListener("focusin", focus);
+  doc.addEventListener("visibilitychange", opened);
+  openingUntil = win.performance.now() + 450;
+  measure();
+  schedule();
+  return () => {
+    win.cancelAnimationFrame(frame);
+    observer.disconnect();
+    viewport?.removeEventListener("scroll", schedule);
+    viewport?.removeEventListener("wheel", interaction);
+    viewport?.removeEventListener("touchstart", interaction);
+    root.removeEventListener("focusin", focus);
+    doc.removeEventListener("visibilitychange", opened);
+  };
 }
 function Content() {
+  const [panel] = useState<{ current: HTMLDivElement | null }>({ current: null });
   const [s, set] = useState(state);
   useEffect(() => {
     listeners.add(set);
@@ -692,14 +765,9 @@ function Content() {
     };
   }, []);
   return (
-    <div
-      dir={lang() === "ar" ? "rtl" : "ltr"}
-      lang={lang()}
-      className="decktune-ui"
-      onFocusCapture={keepFocusVisible}
-    >
+    <div dir={lang() === "ar" ? "rtl" : "ltr"} lang={lang()} className="decktune-ui" ref={panel}>
       <style>{panelCss}</style>
-      <Game key={s.id} s={s} />
+      <Game key={s.id} s={s} panel={panel} />
     </div>
   );
 }
@@ -717,6 +785,10 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
   const metrics = (r: Report): Report["details"] => {
     const rest = { ...r.details };
     const fps = rest["Средний FPS"];
+    if (!rest["Обновлено"] && rest["Дата обзора"]) {
+      rest["Обновлено"] = rest["Дата обзора"];
+      delete rest["Дата обзора"];
+    }
     const watts = rest["Расход, Вт"] ?? rest["Средний расход, Вт"] ?? rest["Расход"];
     for (const k of ["Расход, Вт", "Средний расход, Вт", "Расход", "Средний FPS"]) delete rest[k];
     const raw = String(watts ?? "").trim();
@@ -738,22 +810,14 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
     remaining: l.battery + " · " + state.charge?.percent + "%",
     watts: t("Расход, Вт"),
   };
-  const numeric = (value: unknown) => {
-    const text = String(value ?? "").trim();
-    return /^\d+(?:[.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : 0;
-  };
   function preference(key: string) {
     if (key === "remaining") {
       const x = remainingMinutes(a, state.charge, state.model),
         y = remainingMinutes(b, state.charge, state.model);
       return x == null || y == null ? 0 : Math.sign(x - y);
     }
-    if (key !== "fps" && key !== "battery" && key !== "watts") return 0;
-    const duration = (r: Report) => (r.battery.startsWith("≈") ? r.minutes : 0);
-    const x = key === "battery" ? duration(a) : numeric(left[key]);
-    const y = key === "battery" ? duration(b) : numeric(right[key]);
-    if (!x || !y || !Number.isFinite(x + y)) return 0;
-    return Math.sign(x - y) * (key === "watts" ? -1 : 1);
+    if (key === "battery") return a.minutes && b.minutes ? Math.sign(a.minutes - b.minutes) : 0;
+    return rankSetting(key, key === "TDP" ? a.tdp : left[key], key === "TDP" ? b.tdp : right[key]);
   }
   const fields = Array.from(new Set([...Object.keys(left), ...Object.keys(right)]))
     .map((key) => {
@@ -861,7 +925,7 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
     </PanelSection>
   );
 }
-function Game({ s }: { s: State }) {
+function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null } }) {
   const [sort, change] = useState(s.initialSort);
   useEffect(() => change(s.initialSort), [s.initialSort]);
   const [settings, configure] = useState(false);
@@ -872,11 +936,45 @@ function Game({ s }: { s: State }) {
   const [posting, post] = useState(false);
   const [reading, show] = useState("");
   const [limit, more] = useState(10);
+  const [favoritesOnly, filterFavorites] = useState(false);
+  const [undo, setUndo] = useState("");
+  const [applying, setApplying] = useState(false);
+  const screen = settings
+    ? "settings"
+    : !s.id
+      ? "idle"
+      : posting
+        ? "post"
+        : second
+          ? "compare"
+          : picking
+            ? "picker"
+            : selected
+              ? applying
+                ? "apply"
+                : "report"
+              : s.checked || s.busy
+                ? "list"
+                : "search";
+  // A single Decky scroll container survives all internal screen transitions.
+  useEffect(() => positionPanel(panel.current), [panel, screen, selected, second]);
+
+  const refreshActive = () => {
+    if (state.id === s.id) update({ active: activeKey(s.id) });
+  };
+  const restore = async () => {
+    if (undo === "pending") return;
+    setUndo("pending");
+    const restored = await undoGame(s.id, () => Router.MainRunningApp?.appid);
+    setUndo(restored ? "ok" : "failed");
+    refreshActive();
+  };
   const target = sort === 3 ? "OLED" : sort === 4 ? "LCD" : s.model;
   const score = (r: Report) =>
     sort === 1 ? r.minutes : sort === 2 ? r.fps : target && r.model === target ? 2 : r.model ? 1 : 0;
   const showList = !settings && !posting && !second && (!selected || picking);
-  const rows = showList ? [...s.rows].sort((a, b) => score(b) - score(a)) : s.rows;
+  const items = favoritesOnly && !picking ? s.rows.filter((r) => s.favorites.includes(reportKey(r))) : s.rows;
+  const rows = showList ? [...items].sort((a, b) => score(b) - score(a)) : s.rows;
   const l = L();
   const list = (items: Report[], onPick: (r: Report) => void) => (
     <>
@@ -900,16 +998,12 @@ function Game({ s }: { s: State }) {
       panelLookup();
     } else if (second) setSecond(undefined);
     else if (picking) pick(false);
-    else if (selected) select(undefined);
-    else if (posting) post(false);
+    else if (selected) {
+      setApplying(false);
+      select(undefined);
+      setUndo("");
+    } else if (posting) post(false);
   };
-  useEffect(() => {
-    const action = settings || selected || posting ? { run: goBack, label: l.back } : undefined;
-    setBack(action);
-    return () => {
-      if (backAction === action) setBack();
-    };
-  }, [settings, selected, posting, picking, second, l.back]);
   const measure = () =>
     sample()
       .then((v) => show(v || l.unplug))
@@ -935,6 +1029,7 @@ function Game({ s }: { s: State }) {
           </span>
         </div>
       </PanelSectionRow>
+      {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
       {!posting && !selected && action("⚙ " + l.settings, () => configure(true))}
     </PanelSection>
   );
@@ -1027,8 +1122,38 @@ function Game({ s }: { s: State }) {
         <PanelSection>
           {action("‹ " + l.profiles, goBack)}
           <PanelSectionRow>{card(selected, true)}</PanelSectionRow>
-          <ApplyProfile key={selected.url} report={selected} id={s.id} model={s.model} language={lang()} />
-          {rows.length > 1 && action(l.compare, () => pick(true))}
+          {action((s.favorites.includes(reportKey(selected)) ? "★ " : "☆ ") + l.favorites, () =>
+            toggleFavorite(s.id, reportKey(selected)),
+          )}
+          <ApplyProfile
+            open={applying}
+            expand={setApplying}
+            undoControl={
+              <>
+                {canUndo(s.id) && action("↶ " + l.undo, () => void restore())}
+                {undo && (
+                  <PanelSectionRow>
+                    {undo === "pending"
+                      ? l.checking
+                      : undo === "ok"
+                        ? "✓ " + l.undo
+                        : l.error + " · " + l.undo}
+                  </PanelSectionRow>
+                )}
+              </>
+            }
+            onApplied={() => {
+              setUndo("");
+              refreshActive();
+            }}
+            profileKey={reportKey(selected)}
+            key={selected.url}
+            report={selected}
+            id={s.id}
+            model={s.model}
+            language={lang()}
+          />
+          {s.rows.length > 1 && action(l.compare, () => pick(true))}
           {selected.battery.startsWith("≈") && (
             <PanelSectionRow>
               <small>≈ {l.estimate}</small>
@@ -1101,8 +1226,12 @@ function Game({ s }: { s: State }) {
   return (
     <>
       {head}
-      {!!rows.length && (
+      {!!s.rows.length && (
         <PanelSection>
+          {(s.favorites.length > 0 || favoritesOnly) &&
+            action((favoritesOnly ? "★ " : "☆ ") + l.favorites + " · " + (favoritesOnly ? l.on : l.off), () =>
+              filterFavorites(!favoritesOnly),
+            )}
           {sortMenu(l.sort, sort, (index) => {
             change(index);
             more(10);
@@ -1134,13 +1263,13 @@ export default definePlugin(() => {
     content: <Content />,
     onDismount() {
       clearInterval(timer);
+      scheduleRelease("");
+      clearHistory();
       updateRequest?.abort();
       updateRequest = undefined;
       active?.abort();
       sequence++;
       listeners.clear();
-      titleListeners.clear();
-      backAction = undefined;
     },
   };
 });

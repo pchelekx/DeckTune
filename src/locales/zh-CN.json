@@ -90,5 +90,8 @@
   "better": "更好",
   "worse": "更差",
   "enableProfile": "启用游戏专属配置并应用设置",
-  "apply": "应用"
+  "apply": "应用",
+  "favorites": "收藏",
+  "undo": "撤销更改",
+  "active": "已启用"
 }

@@ -1,4 +1,4 @@
-import { options, inspectJobs, applySelected } from "./src/performance.ts";
+import { activeKey, canUndo, undoGame, options, inspectJobs, applySelected } from "./src/performance.ts";
 import assert from "node:assert/strict";
 const { extras, manual } = options({
   tdp: 8,
@@ -39,9 +39,9 @@ const store = {
   nActiveProfileGameID: "0",
   msgSettingsPerApp: p,
   msgLimits: lim,
-  SetGameSpecificProfileEnabled() {
+  SetGameSpecificProfileEnabled(enabled) {
     writes.push("activate");
-    this.nActiveProfileGameID = "123";
+    this.nActiveProfileGameID = enabled ? "123" : "0";
   },
   SetSplitScalingFilter(v) {
     p.split_scaling_filter = v;
@@ -143,3 +143,33 @@ assert.equal(p.is_vrr_enabled, true);
 assert.equal(s.gamescope_display_refresh_rate, 60);
 assert.equal(writes.filter((k) => k === "activate").length, 1);
 console.log("Availability order, read-only inspection, dependencies and Steam setting writes OK");
+
+store.nActiveProfileGameID = "0";
+const last = jobs.find((j) => j.label === "gpu");
+s.steamos_manual_gpu_clock_enabled = false;
+s.steamos_manual_gpu_clock_hz = 700;
+assert.equal(
+  await applySelected(
+    "123",
+    [last],
+    () => 123,
+    screen,
+    () => {},
+    host,
+    "fav",
+  ),
+  "done",
+);
+assert.equal(activeKey("123"), "fav");
+assert(canUndo("123"));
+assert.equal(await undoGame("123", () => 456, host), false);
+s.steamos_manual_gpu_clock_hz = 900;
+assert.equal(activeKey("123"), "");
+assert.equal(await undoGame("123", () => 123, host), false);
+assert.equal(s.steamos_manual_gpu_clock_hz, 900);
+s.steamos_manual_gpu_clock_hz = 1200;
+assert(await undoGame("123", () => 123, host));
+assert.equal(s.steamos_manual_gpu_clock_hz, 700);
+assert.equal(s.steamos_manual_gpu_clock_enabled, false);
+assert.equal(store.nActiveProfileGameID, "0");
+assert(!canUndo("123"));

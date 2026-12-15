@@ -90,5 +90,8 @@
   "better": "Jobb",
   "worse": "Rosszabb",
   "enableProfile": "Játékprofil bekapcsolása és beállítások alkalmazása",
-  "apply": "Alkalmaz"
+  "apply": "Alkalmaz",
+  "favorites": "Kedvencek",
+  "undo": "Visszavonás",
+  "active": "Aktív"
 }

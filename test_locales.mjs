@@ -70,6 +70,8 @@ globalThis.window = {
   },
 };
 for (const id of languages) {
+  const prefs = new Map();
+  globalThis.localStorage = { getItem: (k) => prefs.get(k) ?? null, setItem: (k, v) => prefs.set(k, v) };
   slots = [];
   globalThis.SteamClient = { Settings: { GetCurrentLanguage: async () => catalog[id].steam } };
   const plugin = (await import("./dist/index.js?language=" + id)).default();
@@ -120,6 +122,9 @@ for (const id of languages) {
   assert(details.texts.includes(l.tdp));
   assert(details.texts.includes("7 " + translate(id, "Вт")));
   assert(details.texts.includes(l.power + (id === "ru" ? " (Вт)" : " (W)")));
+  details.buttons.find((b) => b.children === "☆ " + l.favorites).onClick();
+  assert.equal(JSON.parse(prefs.get("decktune.favorites.123")).length, 1);
+  assert(render().buttons.some((b) => b.children === "★ " + l.favorites));
   details.buttons.find((b) => b.children === l.compare).onClick();
   const picker = render();
   assert.equal(picker.cards.length, 2);
@@ -134,7 +139,7 @@ for (const id of languages) {
   ]);
   assert.deepEqual(
     pair.results.slice(2, 8).map(([v]) => v),
-    ["worse", "better", "neutral", "neutral", "neutral", "neutral"],
+    ["worse", "better", "neutral", "neutral", "worse", "better"],
   );
   pair.buttons.find((b) => String(b.children).includes(l.diffOnly)).onClick();
   const diff = render();
@@ -146,6 +151,10 @@ for (const id of languages) {
   assert.equal(render().cards.length, 1);
   render().buttons[0].onClick();
   assert.equal(render().cards.length, 3);
+  render()
+    .buttons.find((b) => String(b.children).includes(l.favorites))
+    .onClick();
+  assert.equal(render().cards.length, 1);
   plugin.onDismount();
 }
 console.log("31 locales: labels, detection, text integrity, navigation, sorting and detail views OK");

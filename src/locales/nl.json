@@ -90,5 +90,8 @@
   "better": "Beter",
   "worse": "Slechter",
   "enableProfile": "Spelprofiel inschakelen en instellingen toepassen",
-  "apply": "Toepassen"
+  "apply": "Toepassen",
+  "favorites": "Favorieten",
+  "undo": "Wijzigingen ongedaan maken",
+  "active": "Actief"
 }

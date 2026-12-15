@@ -90,5 +90,8 @@
   "better": "Lebih baik",
   "worse": "Lebih buruk",
   "enableProfile": "Aktifkan profil game dan terapkan pengaturan",
-  "apply": "Terapkan"
+  "apply": "Terapkan",
+  "favorites": "Favorit",
+  "undo": "Urungkan perubahan",
+  "active": "Aktif"
 }

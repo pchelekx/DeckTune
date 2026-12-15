@@ -90,5 +90,8 @@
   "better": "Better",
   "worse": "Worse",
   "enableProfile": "Enable game profile and apply settings",
-  "apply": "Apply"
+  "apply": "Apply",
+  "favorites": "Favorites",
+  "undo": "Undo changes",
+  "active": "Active"
 }

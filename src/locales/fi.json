@@ -90,5 +90,8 @@
   "better": "Parempi",
   "worse": "Huonompi",
   "enableProfile": "Ota peliprofiili käyttöön ja käytä asetuksia",
-  "apply": "Käytä"
+  "apply": "Käytä",
+  "favorites": "Suosikit",
+  "undo": "Kumoa muutokset",
+  "active": "Aktiivinen"
 }

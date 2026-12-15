@@ -90,5 +90,8 @@
   "better": "Lepiej",
   "worse": "Gorzej",
   "enableProfile": "Włącz profil gry i zastosuj ustawienia",
-  "apply": "Zastosuj"
+  "apply": "Zastosuj",
+  "favorites": "Ulubione",
+  "undo": "Cofnij zmiany",
+  "active": "Aktywny"
 }

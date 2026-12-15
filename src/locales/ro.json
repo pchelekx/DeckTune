@@ -90,5 +90,8 @@
   "better": "Mai bine",
   "worse": "Mai slab",
   "enableProfile": "Activează profilul jocului și aplică setările",
-  "apply": "Aplică"
+  "apply": "Aplică",
+  "favorites": "Favorite",
+  "undo": "Anulează modificările",
+  "active": "Activ"
 }

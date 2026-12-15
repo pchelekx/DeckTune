@@ -61,12 +61,22 @@ async function gamescopeDisplay() {
   return { ...display, ...hardware };
 }
 export function ApplyProfile({
+  open,
+  expand,
   report,
+  profileKey,
+  onApplied,
+  undoControl,
   id,
   model,
   language,
 }: {
+  open: boolean;
+  expand: (value: boolean) => void;
   report: Report;
+  profileKey: string;
+  onApplied: () => void;
+  undoControl: React.ReactNode;
   id: string;
   model: string;
   language: Lang;
@@ -77,7 +87,6 @@ export function ApplyProfile({
     option = fpsChoice(report, model);
   const { tdp } = targets(report),
     { extras, manual } = options(report);
-  const [open, expand] = useState(false);
   const [selected, select] = useState<Record<string, boolean>>({});
   const [stage, setStage] = useState("");
   const [results, setResults] = useState<Record<string, { status: string; detail: string }>>({});
@@ -174,8 +183,11 @@ export function ApplyProfile({
         () => Router.MainRunningApp?.appid,
         { model, query: gamescopeDisplay },
         (i, status, detail) => setResults((prev) => ({ ...prev, [chosen[i].key]: { status, detail } })),
+        undefined,
+        profileKey,
       ),
     );
+    onApplied();
   };
   const errors: Record<string, string> = {
     unified: "Нужен единый ограничитель FPS.",
@@ -214,12 +226,23 @@ export function ApplyProfile({
       </p>
     </PanelSectionRow>
   ) : null;
-  if (!jobs.length) return manualInfo;
+  if (!jobs.length)
+    return (
+      <>
+        {undoControl}
+        {manualInfo}
+      </>
+    );
   if (!open)
-    return action(l.apply + "…", () => {
-      setAvailability([]);
-      expand(true);
-    });
+    return (
+      <>
+        {action(l.apply + "…", () => {
+          setAvailability([]);
+          expand(true);
+        })}
+        {undoControl}
+      </>
+    );
   return (
     <>
       <PanelSectionRow>
@@ -270,6 +293,7 @@ export function ApplyProfile({
       {stage === "pending" && <PanelSectionRow>{l.checking}</PanelSectionRow>}
       {stage && stage !== "pending" && stage !== "done" && <PanelSectionRow>{status(stage)}</PanelSectionRow>}
       {!pending && chosen.length > 0 && action(l.apply + " · " + chosen.length, () => void submit())}
+      {!pending && undoControl}
       {!pending && action("‹ " + l.back, () => expand(false))}
       {manualInfo}
     </>

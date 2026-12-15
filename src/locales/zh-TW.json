@@ -90,5 +90,8 @@
   "better": "較佳",
   "worse": "較差",
   "enableProfile": "啟用遊戲專屬設定檔並套用設定",
-  "apply": "套用"
+  "apply": "套用",
+  "favorites": "收藏",
+  "undo": "復原變更",
+  "active": "使用中"
 }

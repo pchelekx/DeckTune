@@ -90,5 +90,8 @@
   "better": "Tốt hơn",
   "worse": "Kém hơn",
   "enableProfile": "Bật hồ sơ trò chơi và áp dụng cài đặt",
-  "apply": "Áp dụng"
+  "apply": "Áp dụng",
+  "favorites": "Yêu thích",
+  "undo": "Hoàn tác thay đổi",
+  "active": "Đang dùng"
 }
