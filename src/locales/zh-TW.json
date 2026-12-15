@@ -1,4 +1,10 @@
 {
+  "recommendations": "推薦設定",
+  "balanced": "平衡",
+  "presets": "我的預設",
+  "cache": "快取",
+  "clearCache": "清除快取",
+  "offline": "離線",
   "steam": "tchinese",
   "name": "繁體中文",
   "settings": "設定",

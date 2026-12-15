@@ -31,7 +31,7 @@ let slots = [],
 globalThis.SP_REACT = {
   useState(value) {
     const i = n++;
-    if (!(i in slots)) slots[i] = value;
+    if (!(i in slots)) slots[i] = typeof value === "function" ? value() : value;
     return [slots[i], (v) => (slots[i] = v)];
   },
   useEffect: (fn) => fn(),

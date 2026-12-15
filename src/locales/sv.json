@@ -1,4 +1,10 @@
 {
+  "recommendations": "Rekommendationer",
+  "balanced": "Balans",
+  "presets": "Mina profiler",
+  "cache": "Cache",
+  "clearCache": "Rensa cache",
+  "offline": "Offline",
   "steam": "swedish",
   "name": "Svenska",
   "settings": "Inställningar",

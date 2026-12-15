@@ -1,4 +1,10 @@
 {
+  "recommendations": "Рекомендації",
+  "balanced": "Баланс",
+  "presets": "Мої профілі",
+  "cache": "Кеш звітів",
+  "clearCache": "Очистити кеш звітів",
+  "offline": "Офлайн",
   "steam": "ukrainian",
   "name": "Українська",
   "settings": "Налаштування",

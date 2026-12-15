@@ -30,3 +30,12 @@ export function rankSetting(key: string, left: unknown, right: unknown) {
     b = metric(key, right);
   return a == null || b == null ? 0 : Math.sign(a - b);
 }
+
+export function sortedReports(items: Report[], active: string, score: (r: Report) => number) {
+  const sorted = [...items].sort((a,b) => score(b) - score(a));
+  if (active) {
+    const index = sorted.findIndex(r => reportKey(r) === active);
+    if (index > 0) sorted.unshift(...sorted.splice(index, 1));
+  }
+  return sorted;
+}

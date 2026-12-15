@@ -1,4 +1,10 @@
 {
+  "recommendations": "Rekomendasi",
+  "balanced": "Seimbang",
+  "presets": "Preset saya",
+  "cache": "Cache",
+  "clearCache": "Hapus cache",
+  "offline": "Luring",
   "steam": "indonesian",
   "name": "Bahasa Indonesia",
   "settings": "Pengaturan",

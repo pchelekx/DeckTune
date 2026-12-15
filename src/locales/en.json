@@ -1,4 +1,10 @@
 {
+  "recommendations": "Recommendations",
+  "balanced": "Balanced",
+  "presets": "My presets",
+  "cache": "Report cache",
+  "clearCache": "Clear report cache",
+  "offline": "Offline",
   "steam": "english",
   "name": "English",
   "settings": "Settings",

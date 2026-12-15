@@ -1,4 +1,10 @@
 {
+  "recommendations": "Recomendações",
+  "balanced": "Equilibrado",
+  "presets": "Meus perfis",
+  "cache": "Cache",
+  "clearCache": "Limpar cache",
+  "offline": "Offline",
   "steam": "brazilian",
   "name": "Português (Brasil)",
   "settings": "Configurações",

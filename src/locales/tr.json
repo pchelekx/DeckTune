@@ -1,4 +1,10 @@
 {
+  "recommendations": "Öneriler",
+  "balanced": "Dengeli",
+  "presets": "Profillerim",
+  "cache": "Önbellek",
+  "clearCache": "Önbelleği temizle",
+  "offline": "Çevrimdışı",
   "steam": "turkish",
   "name": "Türkçe",
   "settings": "Ayarlar",

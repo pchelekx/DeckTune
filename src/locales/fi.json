@@ -1,4 +1,10 @@
 {
+  "recommendations": "Suositukset",
+  "balanced": "Tasapaino",
+  "presets": "Omat profiilit",
+  "cache": "Välimuisti",
+  "clearCache": "Tyhjennä välimuisti",
+  "offline": "Offline",
   "steam": "finnish",
   "name": "Suomi",
   "settings": "Asetukset",

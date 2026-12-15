@@ -1,4 +1,4 @@
-import { activeKey, canUndo, undoGame, options, inspectJobs, applySelected } from "./src/performance.ts";
+import { confirmedMarker, matchMarker, clearHistory, activeKey, canUndo, undoGame, options, inspectJobs, applySelected } from "./src/performance.ts";
 import assert from "node:assert/strict";
 const { extras, manual } = options({
   tdp: 8,
@@ -161,9 +161,15 @@ assert.equal(
   "done",
 );
 assert.equal(activeKey("123"), "fav");
+const saved = JSON.parse(JSON.stringify(confirmedMarker("123")));
+assert.equal(matchMarker("123", saved, host),"fav");
+assert.equal(matchMarker("456", saved, host),"");
+assert.equal(matchMarker("123", {key:"x",values:[]}, host),"");
+assert.equal(matchMarker("123", {key:"x",values:[["invalid",true]]}, host),"");
 assert(canUndo("123"));
 assert.equal(await undoGame("123", () => 456, host), false);
 s.steamos_manual_gpu_clock_hz = 900;
+assert.equal(matchMarker("123",saved,host),"");
 assert.equal(activeKey("123"), "");
 assert.equal(await undoGame("123", () => 123, host), false);
 assert.equal(s.steamos_manual_gpu_clock_hz, 900);
@@ -173,3 +179,13 @@ assert.equal(s.steamos_manual_gpu_clock_hz, 700);
 assert.equal(s.steamos_manual_gpu_clock_enabled, false);
 assert.equal(store.nActiveProfileGameID, "0");
 assert(!canUndo("123"));
+
+clearHistory();
+assert.equal(matchMarker("123", saved, host),"");
+s.steamos_manual_gpu_clock_enabled=true;
+s.steamos_manual_gpu_clock_hz=1200;
+assert.equal(matchMarker("123", saved, host),"");
+store.nActiveProfileGameID="123";
+const writesBefore = writes.length;
+assert.equal(matchMarker("123", saved, host),"fav");
+assert.equal(writes.length,writesBefore);

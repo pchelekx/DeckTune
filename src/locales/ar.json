@@ -1,4 +1,10 @@
 {
+  "recommendations": "اقتراحات",
+  "balanced": "توازن",
+  "presets": "إعداداتي المسبقة",
+  "cache": "ذاكرة التخزين المؤقت",
+  "clearCache": "مسح ذاكرة التخزين المؤقت",
+  "offline": "دون اتصال",
   "steam": "arabic",
   "name": "العربية",
   "settings": "الإعدادات",

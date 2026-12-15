@@ -6,13 +6,11 @@
 <p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
 <!-- download:start -->
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.6.1-beta.1/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.6.1--beta.1-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download ZIP · DeckTune v0.6.1-beta.1"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.7.0/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.7.0-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download ZIP · DeckTune v0.7.0"></a>
 </p>
 <!-- download:end -->
 
-<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a**Favorites and undo.** Select ☆ in a report to bookmark it. Filter loaded reports by Favorites. Active tracks the selected settings of your last applied profile. Undo changes restores the previous values during this game session. Leaving the game or reloading the plugin clears undo history.
-
-> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
+<p align="center"><a href="https://github.com/pchelekx/DeckTune/releases">All releases</a> · <a href="LICENSE">GPL-3.0-only</a> · <img src="https://img.shields.io/github/downloads/pchelekx/DeckTune/total?color=57BDF9&amp;labelColor=101D2D" alt="GitHub downloads"></p>
 
 AI was used.
 
@@ -31,11 +29,11 @@ AI was used.
 
 Depending on the report and hardware, you can change FPS and TDP limits, GPU clock, refresh rate, scaling mode and filter, sharpness, VRR and tearing. On OLED, you can choose a 60 FPS cap for an uncapped LCD report. Adjust in-game graphics manually.
 
-> In beta builds, available settings depend on your Steam client version. Check the Performance menu after applying a profile and [report any discrepancies](https://github.com/pchelekx/DeckTune/issues).
+> Available settings depend on your Steam client version. Check the Performance menu after applying a profile and [report any discrepancies](https://github.com/pchelekx/DeckTune/issues).
 
 ## Choose a profile
 
-DeckTune shows your model first. Use **Sort** to prioritize battery life, FPS, OLED or LCD. Orange labels identify OLED reports and blue labels identify LCD reports. If a source omits the model, DeckTune leaves it unspecified.
+The last applied report stays first and shows **Active** while the selected settings match the game's SteamOS profile. DeckTune checks them again when the game restarts without changing them. Other reports default to your model first. Use **Sort** to prioritize battery life, FPS, OLED or LCD. Orange labels identify OLED reports and blue labels identify LCD reports. If a source omits the model, DeckTune leaves it unspecified.
 
 | Source | Reading the card |
 | --- | --- |
@@ -45,6 +43,14 @@ DeckTune shows your model first. Use **Sort** to prioritize battery life, FPS, O
 
 **How much playtime is left?** Cards and comparisons show a forecast next to the current charge. For example, 25 Wh remaining at 10 W total draw gives about 2 h 30 min. If power draw is missing, DeckTune scales a single full-charge estimate by your battery percentage when available. The TDP limit is excluded from this calculation.
 
+## Favorites, presets and cache
+
+- Select ☆ to bookmark a report. The favorites filter shows only bookmarked reports.
+- Open **Recommendations** to choose a goal. Balanced requires both FPS and a battery estimate. Results favor your model when matching data is available.
+- Select **Apply**, choose settings and select **+ My presets** to save an offline copy. You can undo the last change during the current game session.
+- Automatic search reuses each source for up to six hours or 30 minutes for empty results. Manual refresh checks immediately. New reports are merged with saved entries, so reports removed by a site can remain visible.
+- **Settings** is at the bottom of the main page. Clear the report cache there without losing favorites or presets.
+
 ## Settings
 
 Under **⚙ Settings → Language**, select Match Steam or choose from 30 Steam interface locales plus Arabic with right-to-left layout. Unrecognized languages fall back to English. Community reports stay in their original language. Interface translations have been reviewed and tested programmatically. Native speaker feedback is welcome.
@@ -53,7 +59,7 @@ Settings also lets you change launch notifications and default sorting. Preferen
 
 ### Updates
 
-Choose **Settings → Updates → Check for updates**. By default, DeckTune also checks for updates on game launch and caches the result for an hour. You can turn these alerts off separately. The GitHub request excludes the game ID. Beta builds check both beta and stable releases. Stable builds check stable releases only. Select **Download ZIP**. DeckTune verifies the SHA-256 digest and saves the archive in `~/Downloads`. Install it through **Developer → Install Plugin from ZIP File** in Decky.
+Choose **Settings → Updates → Check for updates**. By default, DeckTune also checks for updates on game launch and caches the result for an hour. You can turn these alerts off separately. The GitHub request excludes the game ID. DeckTune checks for stable releases. Select **Download ZIP**. DeckTune verifies the SHA-256 digest and saves the archive in `~/Downloads`. Install it through **Developer → Install Plugin from ZIP File** in Decky.
 
 ### Network and privacy
 

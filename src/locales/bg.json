@@ -1,4 +1,10 @@
 {
+  "recommendations": "Препоръки",
+  "balanced": "Баланс",
+  "presets": "Моите настройки",
+  "cache": "Кеш",
+  "clearCache": "Изчисти кеша",
+  "offline": "Офлайн",
   "steam": "bulgarian",
   "name": "Български",
   "settings": "Настройки",

@@ -1,3 +1,4 @@
+import type { Snapshot, Entry } from "./cache";
 import { fullBattery, durationMinutes } from "./battery.ts";
 import { verified } from "./verified.ts";
 export type Report = {
@@ -20,7 +21,7 @@ const sources = {
   ShareDeck: "https://sharedeck.games/api/experimental/reports?app_id=",
   SteamDeckHQ: "https://steamdeckhq.com/wp-json/wp/v2/game-reviews/?meta_key=steam_app_id&meta_value=",
 };
-type Source = keyof typeof sources;
+export type Source = keyof typeof sources;
 export const sourceNames = Object.keys(sources) as Source[];
 const MAX_BYTES = 4_000_000;
 export async function readLimited(response: Response) {
@@ -171,6 +172,8 @@ export async function lookupOnline(
   progress: (r: Results) => void,
   enabled: readonly Source[] = sourceNames,
   signal?: AbortSignal,
+  previous: Snapshot = {},
+  received?: (source: Source, entry: Entry) => void,
 ): Promise<Results> {
   if (!/^[1-9]\d{0,9}$/.test(id)) throw Error("App ID");
   const result: Results = { rows: [], errors: [], status: [] };
@@ -189,12 +192,17 @@ export async function lookupOnline(
           signal?.addEventListener("abort", cancel, { once: true });
           const timer = setTimeout(() => ctl.abort(), relay ? 15000 : 6500);
           try {
+            const old = relay ? undefined : previous[source];
+            const headers: Record<string, string> = {};
+            if (old?.etag) headers["If-None-Match"] = old.etag;
+            else if (old?.modified) headers["If-Modified-Since"] = old.modified;
             const response = await fetcher(
               (relay ? "https://r.jina.ai/" : "") +
                 sources[source] +
                 id +
                 (source === "Deck Verified Games" ? "&per_page=50" : ""),
               {
+                ...(Object.keys(headers).length ? { headers } : {}),
                 signal: ctl.signal,
                 redirect: "error",
                 referrerPolicy: "no-referrer",
@@ -202,9 +210,15 @@ export async function lookupOnline(
                 excludedHeaders: ["Cookie", "Authorization", "Referer", "Origin"],
               },
             );
-            if (!response.ok) throw Error("HTTP " + response.status);
-            const rows = parse(await readLimited(response), source, id);
+            const unchanged = response.status === 304 && old && (old.etag || old.modified);
+            if (!response.ok && !unchanged) throw Error("HTTP " + response.status);
+            const rows = unchanged ? old.rows : parse(await readLimited(response), source, id);
             if (signal?.aborted) return;
+            received?.(source, unchanged ? { ...old, time: Date.now() } : {
+              time: Date.now(), rows,
+              etag: relay ? undefined : response.headers.get("etag") || undefined,
+              modified: relay ? undefined : response.headers.get("last-modified") || undefined,
+            });
             result.rows.push(...rows);
             result.status.push(source + " · " + [...log, route + " · " + rows.length].join(" → "));
             progress({

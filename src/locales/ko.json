@@ -1,4 +1,10 @@
 {
+  "recommendations": "추천",
+  "balanced": "균형",
+  "presets": "내 프리셋",
+  "cache": "캐시",
+  "clearCache": "캐시 삭제",
+  "offline": "오프라인",
   "steam": "koreana",
   "name": "한국어",
   "settings": "설정",

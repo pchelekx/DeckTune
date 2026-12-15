@@ -1,4 +1,10 @@
 {
+  "recommendations": "Anbefalinger",
+  "balanced": "Balance",
+  "presets": "Mine profiler",
+  "cache": "Cache",
+  "clearCache": "Ryd cache",
+  "offline": "Offline",
   "steam": "danish",
   "name": "Dansk",
   "settings": "Indstillinger",

@@ -1,4 +1,10 @@
 {
+  "recommendations": "คำแนะนำ",
+  "balanced": "สมดุล",
+  "presets": "ค่าที่ตั้งไว้ของฉัน",
+  "cache": "แคช",
+  "clearCache": "ล้างแคช",
+  "offline": "ออฟไลน์",
   "steam": "thai",
   "name": "ไทย",
   "settings": "การตั้งค่า",

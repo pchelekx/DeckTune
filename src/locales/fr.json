@@ -1,4 +1,10 @@
 {
+  "recommendations": "Recommandations",
+  "balanced": "Équilibré",
+  "presets": "Mes profils",
+  "cache": "Cache",
+  "clearCache": "Vider le cache",
+  "offline": "Hors ligne",
   "steam": "french",
   "name": "Français",
   "settings": "Paramètres",

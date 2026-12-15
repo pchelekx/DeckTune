@@ -206,7 +206,36 @@ export async function inspectJobs(
 }
 
 type UndoStep = { read: () => unknown; before: unknown; after: unknown; restore: () => unknown };
-type History = { id: string; key: string; steps: UndoStep[]; checks: (() => boolean)[]; complete: boolean };
+type NativeKey = keyof NonNullable<NonNullable<Host["SystemPerfStore"]>["msgSettingsPerApp"]>;
+type MatchField = [keyof Settings | NativeKey, number | boolean];
+export type Marker = { key: string; values: MatchField[] };
+
+export function confirmedMarker(id: string): Marker | undefined {
+  const key = activeKey(id);
+  return key && history?.values.length ? { key, values: history.values } : undefined;
+}
+
+export function matchMarker(id: string, marker?: Marker, host: Host = window as unknown as Host) {
+  try {
+    const store = host.SystemPerfStore;
+    if (!id || !store || String(store.nCurrentGameID) !== id || String(store.nActiveProfileGameID) !== id ||
+        !marker || typeof marker.key !== "string" || !Array.isArray(marker.values) ||
+        !marker.values.length || marker.values.length > 32) return "";
+    const client = host.settingsStore?.clientSettings;
+    const nativeSettings = store.msgSettingsPerApp;
+    const matches = marker.values.every(([name, value]) => {
+      if (typeof value !== "boolean" && !Number.isFinite(value)) return false;
+      if (Object.prototype.hasOwnProperty.call(fields, name) || name === "gamescope_enable_app_target_framerate")
+        return client?.[name as keyof Settings] === value;
+      return ["split_scaling_filter", "split_scaling_scaler", "fsr_sharpness", "is_vrr_enabled"].includes(name)
+        && nativeSettings?.[name as NativeKey] === value;
+    });
+    return matches ? marker.key : "";
+  } catch {
+    return "";
+  }
+}
+type History = Marker & { id: string; steps: UndoStep[]; checks: (() => boolean)[]; complete: boolean };
 let history: History | undefined;
 export function clearHistory() {
   history = undefined;
@@ -276,7 +305,7 @@ export async function applySelected(
     // are read again before each write, even if the panel was opened earlier.
     const display = await readDisplay(screen);
     const context = { model: screen.model, display };
-    const record: History = { id, key, steps: [], checks: [], complete: false };
+    const record: History = { id, key, values: [], steps: [], checks: [], complete: false };
     const remember = (step: UndoStep) => {
       record.steps.push(step);
       history = record;
@@ -299,7 +328,10 @@ export async function applySelected(
           detail = d;
         },
         remember,
-        register: (test) => checks.push({ i, test }),
+        register: (test, values) => {
+          checks.push({ i, test });
+          record.values.push(...values);
+        },
       });
       report(i, status, detail);
       if (["game", "profile", "changed", "api"].includes(status)) return status;
@@ -312,6 +344,7 @@ export async function applySelected(
     if (record.complete && !record.steps.length) {
       if (history?.id === id) {
         history.key = key;
+        history.values = record.values;
         history.checks = record.checks;
         history.complete = true;
       } else history = record;
@@ -330,7 +363,7 @@ type ApplyContext = {
   display?: DisplayState;
   inspect?: boolean;
   diagnose?: (detail: string) => void;
-  register?: (test: () => boolean) => void;
+  register?: (test: () => boolean, values: MatchField[]) => void;
 };
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function validateTarget({ tdp, fps, extra }: Target, host: Host, { model, display, diagnose }: ApplyContext) {
@@ -394,7 +427,7 @@ function planExtra(
   const client = (key: Key, v: number | boolean) => changes.push([key, v]);
   const number = typeof value === "number" && Number.isInteger(value);
   let native: ((next: unknown) => unknown) | undefined;
-  let actual: (() => unknown) | undefined;
+  let nativeKey: NativeKey | undefined;
   switch (kind) {
     case "gpu":
       if (value !== false && (!number || value < 200 || value > 1600 || value % 100)) return "limits";
@@ -432,7 +465,7 @@ function planExtra(
       if (typeof value !== "boolean" || !lim?.is_vrr_supported || typeof store.SetVRREnabled !== "function")
         return "unsupported";
       native = (next) => store.SetVRREnabled!(next as boolean);
-      actual = () => p()?.is_vrr_enabled;
+      nativeKey = "is_vrr_enabled";
       break;
     case "filter":
       if (
@@ -444,7 +477,7 @@ function planExtra(
       )
         return "unsupported";
       native = (next) => store.SetSplitScalingFilter!(next as number);
-      actual = () => p()?.split_scaling_filter;
+      nativeKey = "split_scaling_filter";
       break;
     case "scaler":
       if (
@@ -456,7 +489,7 @@ function planExtra(
       )
         return "unsupported";
       native = (next) => store.SetSplitScalingScaler!(next as number);
-      actual = () => p()?.split_scaling_scaler;
+      nativeKey = "split_scaling_scaler";
       break;
     case "sharp":
       if (
@@ -468,12 +501,12 @@ function planExtra(
       )
         return "sharp";
       native = (next) => store.SetFSRSharpness!(next as number);
-      actual = () => p()?.fsr_sharpness;
+      nativeKey = "fsr_sharpness";
       break;
     default:
       return "unsupported";
   }
-  return { native, actual };
+  return { native, nativeKey };
 }
 
 async function applyOne(
@@ -544,13 +577,14 @@ async function applyOne(
         changes,
       );
       if (typeof plan === "string") return plan;
-      const { native, actual } = plan;
+      const { native, nativeKey } = plan;
       const value = extra.value;
-      if (native && actual) {
+      if (native && nativeKey) {
+        const actual = () => store.msgSettingsPerApp?.[nativeKey];
         if (typeof actual() !== typeof value) return "fields";
         if (inspect) return "ready";
         if (!profile()) return "changed";
-        register?.(() => profile() && actual() === value);
+        register?.(() => profile() && actual() === value, [[nativeKey, value]]);
         if (actual() === value) return "same";
         const old = actual();
         remember?.({ read: actual, before: old, after: value, restore: () => native(old) });
@@ -607,7 +641,11 @@ async function applyOne(
       if ((await api.SetSetting(encode(key, value))) === false) return result("verify");
       if (!(await wait(() => valid() && read()?.[key] === value))) return result("verify");
     }
-    if (register) register(matches);
+    if (register) {
+      const values: MatchField[] = [...changes];
+      if (fps !== undefined) values.push(["gamescope_enable_app_target_framerate", true]);
+      register(matches, values);
+    }
     else await pause(1200);
     return result(matches() ? (already ? "same" : "ok") : "verify");
   } catch {

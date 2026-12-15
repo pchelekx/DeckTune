@@ -1,4 +1,10 @@
 {
+  "recommendations": "Consigli",
+  "balanced": "Bilanciato",
+  "presets": "I miei profili",
+  "cache": "Cache",
+  "clearCache": "Svuota cache",
+  "offline": "Offline",
   "steam": "italian",
   "name": "Italiano",
   "settings": "Impostazioni",

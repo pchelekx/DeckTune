@@ -1,4 +1,10 @@
 {
+  "recommendations": "Подбор профиля",
+  "balanced": "Баланс",
+  "presets": "Мои пресеты",
+  "cache": "Кеш отчётов",
+  "clearCache": "Очистить кеш отчётов",
+  "offline": "Офлайн",
   "steam": "russian",
   "name": "Русский",
   "settings": "Настройки",

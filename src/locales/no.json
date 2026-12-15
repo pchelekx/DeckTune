@@ -1,4 +1,10 @@
 {
+  "recommendations": "Anbefalinger",
+  "balanced": "Balanse",
+  "presets": "Mine profiler",
+  "cache": "Hurtigbuffer",
+  "clearCache": "Tøm hurtigbuffer",
+  "offline": "Frakoblet",
   "steam": "norwegian",
   "name": "Norsk",
   "settings": "Innstillinger",

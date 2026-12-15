@@ -1,4 +1,10 @@
 {
+  "recommendations": "Ajánlások",
+  "balanced": "Kiegyensúlyozott",
+  "presets": "Saját profilok",
+  "cache": "Gyorsítótár",
+  "clearCache": "Gyorsítótár törlése",
+  "offline": "Offline",
   "steam": "hungarian",
   "name": "Magyar",
   "settings": "Beállítások",

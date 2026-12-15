@@ -1,4 +1,10 @@
 {
+  "recommendations": "Cadangan",
+  "balanced": "Seimbang",
+  "presets": "Pratetap saya",
+  "cache": "Cache",
+  "clearCache": "Kosongkan cache",
+  "offline": "Luar talian",
   "steam": "malay",
   "name": "Bahasa Melayu",
   "settings": "Tetapan",

@@ -36,7 +36,7 @@ globalThis.setInterval = (fn) => {
 globalThis.SP_REACT = {
   useState(value) {
     const i = n++;
-    if (!(i in slots)) slots[i] = value;
+    if (!(i in slots)) slots[i] = typeof value === "function" ? value() : value;
     return [slots[i], (v) => (slots[i] = v)];
   },
   useEffect: (fn) => fn(),
@@ -71,7 +71,17 @@ globalThis.window = {
 };
 for (const id of languages) {
   const prefs = new Map();
-  globalThis.localStorage = { getItem: (k) => prefs.get(k) ?? null, setItem: (k, v) => prefs.set(k, v) };
+  prefs.set("decktune.presets.123", JSON.stringify([{
+    report: {source:"ShareDeck", title:"Offline", model:"OLED", battery:"", minutes:0,
+      fps:45, tdp:7, details:{}, url:"https://sharedeck.games/reports?app_id=123#report_1"},
+    keys:["tdp"]
+  }]));
+  prefs.set("decktune.history.123", JSON.stringify([{...JSON.parse(prefs.get("decktune.presets.123"))[0],at:123456789}]));
+  globalThis.localStorage = { get length(){return prefs.size}, key:i=>[...prefs.keys()][i], removeItem:k=>prefs.delete(k), getItem: (k) => prefs.get(k) ?? null, setItem: (k, v) => prefs.set(k, v) };
+  const key = "https://sharedeck.games/reports?app_id=123#report_2";
+  prefs.set("decktune.active.123", JSON.stringify({key,values:[["steamos_tdp_limit_enabled",true],["steamos_tdp_limit",7]]}));
+  window.SystemPerfStore={nCurrentGameID:"123",nActiveProfileGameID:"123"};
+  window.settingsStore={clientSettings:{steamos_tdp_limit_enabled:true,steamos_tdp_limit:7}};
   slots = [];
   globalThis.SteamClient = { Settings: { GetCurrentLanguage: async () => catalog[id].steam } };
   const plugin = (await import("./dist/index.js?language=" + id)).default();
@@ -105,12 +115,31 @@ for (const id of languages) {
     return { buttons, menus, cards, texts, results };
   }
   const l = catalog[id];
+  render().buttons.find(b => String(b.children).includes(l.presets)).onClick();
+  render().buttons.find(b => String(b.children).startsWith("#1")).onClick();
+  assert(render().texts.includes("Offline"));
+  render().buttons.find(b => String(b.children).startsWith("− " + l.presets)).onClick();
+  assert.equal(prefs.get("decktune.presets.123"), "[]");
+  assert(!prefs.has("decktune.history.123"));
+  assert.equal(render().buttons.at(-1).children,"⚙ " + l.settings);
   render()
     .buttons.find((btn) => btn.children === l.find)
     .onClick();
   await wait();
   const list = render();
   assert.equal(list.cards.length, 3);
+  assert(list.texts.includes(l.active));
+  assert(list.texts.indexOf("LCD") < list.texts.indexOf("OLED",list.texts.indexOf(l.active)));
+  assert(!list.buttons.some(b=>typeof b.children==="string" && b.children.includes(l.active)));
+  window.settingsStore.clientSettings.steamos_tdp_limit=9;
+  tick();
+  assert(!render().texts.includes(l.active));
+  window.settingsStore.clientSettings.steamos_tdp_limit=7;
+  tick();
+  assert(render().texts.includes(l.active));
+  assert.equal(list.buttons.at(-1).children, "⚙ " + l.settings);
+  list.buttons.find(b => String(b.children).includes(l.recommendations)).onClick();
+  assert(render().texts.includes(l.balanced));
   assert(list.texts.includes(l.battery));
   assert.equal(list.menus[0].rgOptions.length, 5);
   list.menus[0].onChange({ data: 2 });
@@ -155,6 +184,13 @@ for (const id of languages) {
     .buttons.find((b) => String(b.children).includes(l.favorites))
     .onClick();
   assert.equal(render().cards.length, 1);
+  DFL.Router.MainRunningApp = undefined;
+  tick();
+  assert(!render().texts.includes(l.active));
+  assert.equal(render().buttons.at(-1).children,"⚙ " + l.settings);
+  DFL.Router.MainRunningApp = {appid:123,display_name:"Test game"};
+  tick();
+  assert(render().texts.includes(l.active));
   plugin.onDismount();
 }
 console.log("31 locales: labels, detection, text integrity, navigation, sorting and detail views OK");

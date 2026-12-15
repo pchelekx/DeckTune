@@ -1,4 +1,10 @@
 {
+  "recommendations": "Đề xuất",
+  "balanced": "Cân bằng",
+  "presets": "Cấu hình của tôi",
+  "cache": "Bộ nhớ đệm",
+  "clearCache": "Xóa bộ nhớ đệm",
+  "offline": "Ngoại tuyến",
   "steam": "vietnamese",
   "name": "Tiếng Việt",
   "settings": "Cài đặt",

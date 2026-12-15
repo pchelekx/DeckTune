@@ -1,4 +1,10 @@
 {
+  "recommendations": "Recomandări",
+  "balanced": "Echilibrat",
+  "presets": "Profilurile mele",
+  "cache": "Memorie cache",
+  "clearCache": "Șterge memoria cache",
+  "offline": "Offline",
   "steam": "romanian",
   "name": "Română",
   "settings": "Setări",

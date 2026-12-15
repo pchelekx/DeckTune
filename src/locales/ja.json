@@ -1,4 +1,10 @@
 {
+  "recommendations": "おすすめ",
+  "balanced": "バランス",
+  "presets": "マイプリセット",
+  "cache": "キャッシュ",
+  "clearCache": "キャッシュを削除",
+  "offline": "オフライン",
   "steam": "japanese",
   "name": "日本語",
   "settings": "設定",

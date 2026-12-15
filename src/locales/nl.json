@@ -1,4 +1,10 @@
 {
+  "recommendations": "Aanbevelingen",
+  "balanced": "Gebalanceerd",
+  "presets": "Mijn profielen",
+  "cache": "Cache",
+  "clearCache": "Cache wissen",
+  "offline": "Offline",
   "steam": "dutch",
   "name": "Nederlands",
   "settings": "Instellingen",

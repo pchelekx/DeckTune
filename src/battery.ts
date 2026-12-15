@@ -3,8 +3,7 @@ export type Battery = { percent: number; wh: number | null };
 
 export function remainingMinutes(r: Report, b: Battery | undefined, model: string) {
   if (!b || !Number.isInteger(b.percent) || b.percent < 0 || b.percent > 100) return;
-  const d = r.details;
-  const watts = powerDraw(d["Расход, Вт"] ?? d["Средний расход, Вт"] ?? d["Расход"]);
+  const watts = reportedWatts(r);
   const nominal = capacity(model);
   const wh = b.wh && b.wh > 0 && b.wh <= 55 ? b.wh : (nominal * b.percent) / 100;
   if (b.percent === 0) return 0;
@@ -12,6 +11,11 @@ export function remainingMinutes(r: Report, b: Battery | undefined, model: strin
   if (wh > 0 && Number.isSafeInteger(estimate)) return estimate;
   const minutes = durationMinutes(r.battery);
   return minutes ? Math.round((minutes * b.percent) / 100) : undefined;
+}
+
+export function reportedWatts(r: Report) {
+  const d = r.details;
+  return powerDraw(d["Расход, Вт"] ?? d["Средний расход, Вт"] ?? d["Расход"]);
 }
 
 function capacity(model: string) {

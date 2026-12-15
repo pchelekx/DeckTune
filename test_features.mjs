@@ -18,7 +18,7 @@ globalThis.SP_REACT = {};
 globalThis.SP_JSX = { jsx: () => null, jsxs: () => null };
 globalThis.DFL = { Router: {} };
 globalThis.SteamClient = { Settings: { GetCurrentLanguage: async () => "russian" } };
-const tag = "v9.0.0-beta.1";
+const tag = "v9.0.0";
 globalThis.window = {
   __DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit: {
     connect: () => ({
@@ -31,7 +31,7 @@ globalThis.window = {
           {
             tag_name: tag,
             draft: false,
-            prerelease: true,
+            prerelease: false,
             assets: [
               {
                 name: "DeckTune.zip",

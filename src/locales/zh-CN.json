@@ -1,4 +1,10 @@
 {
+  "recommendations": "推荐配置",
+  "balanced": "均衡",
+  "presets": "我的预设",
+  "cache": "缓存",
+  "clearCache": "清除缓存",
+  "offline": "离线",
   "steam": "schinese",
   "name": "简体中文",
   "settings": "设置",

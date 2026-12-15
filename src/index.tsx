@@ -1,5 +1,7 @@
-import { activeKey, canUndo, clearHistory, undoGame } from "./performance";
-import { rankSetting, reportKey } from "./profiles";
+import { cacheBytes, clearCache, expires, fresh, loadCache, mergeRows, storeEntry } from "./cache";
+import { readPresets, recommend, type Preset } from "./presets";
+import { fpsChoice, confirmedMarker, matchMarker, type Marker, canUndo, clearHistory, undoGame } from "./performance";
+import { rankSetting, reportKey, sortedReports } from "./profiles";
 import { ApplyProfile, action } from "./ApplyProfile";
 import { remainingMinutes, durationLabel, type Battery } from "./battery";
 import pkg from "../package.json";
@@ -29,7 +31,7 @@ import { useEffect, useState } from "react";
 import { FaSlidersH } from "react-icons/fa";
 
 import { lookupOnline, sourceNames, modes, type Results, type Report } from "./network";
-const installedTag = "v" + pkg.version + (pkg.releaseChannel ? "-" + pkg.releaseChannel : "");
+const installedTag = "v" + pkg.version;
 let updateRequest: AbortController | undefined;
 type Search = "manual" | "panel" | "launch";
 const searchNames = { manual: "Вручную", panel: "При открытии", launch: "При запуске игры" };
@@ -57,6 +59,10 @@ type State = Results & {
   enabled: typeof sourceNames;
   relay: boolean;
   checked: boolean;
+  cachedAt?: number;
+  cachedOnly?: boolean;
+  cacheFailed?: boolean;
+  retryAfter?: number;
   id: string;
   game: string;
   busy: boolean;
@@ -131,23 +137,39 @@ let active: AbortController | undefined;
 function resetSearch() {
   sequence++;
   active?.abort();
-  update({ busy: false, checked: false, rows: [], status: [], errors: [] });
+  update({ busy: false, checked: false, rows: [], status: [], errors: [], cachedAt: undefined, cachedOnly: false, retryAfter: 0 });
 }
 function panelLookup() {
-  if (state.search === "panel" && state.id && !state.busy && !state.checked && state.enabled.length)
-    void lookup(state.id, state.game, true);
+  if (!state.id || state.busy || !state.enabled.length) return;
+  if (state.search === "manual") {
+    if (!state.checked) void lookup(state.id, state.game);
+  } else if (!state.checked || (state.retryAfter && Date.now() >= state.retryAfter)) {
+    void lookup(state.id, state.game, "panel");
+  }
 }
 function update(patch: Partial<State>) {
   state = { ...state, ...patch };
   listeners.forEach((fn) => fn(state));
 }
 
-async function lookup(id: string, game: string, refresh = false) {
+async function lookup(id: string, game: string, refresh: boolean | "panel" = false) {
   active?.abort();
   active = new AbortController();
   const request = ++sequence;
-  const search = !!id && state.enabled.length > 0 && (refresh || state.search === "launch");
-  update({ id, game, busy: search, checked: search, status: [], errors: [], rows: [] });
+  const sources = state.enabled;
+  const snapshot = loadCache(id, sources);
+  const rows = () => sources.flatMap(source => snapshot[source]?.rows ?? []);
+  const stamp = () => {
+    const entries = Object.values(snapshot);
+    const populated = entries.filter(e => e.rows.length);
+    return entries.length ? Math.min(...(populated.length ? populated : entries).map(e => e.time)) : undefined;
+  };
+  const search = !!id && sources.length > 0 && (!!refresh || state.search === "launch");
+  const pending = sources.filter(source => refresh === true || !fresh(snapshot[source]));
+  const cached = rows();
+  // Manual search can display stored data but must never trigger background requests.
+  update({ id, game, busy: !!search && !!pending.length, checked: !!search || (state.search === "manual" && !!cached.length),
+    status: [], errors: [], rows: cached, cachedAt: stamp(), cachedOnly: true, cacheFailed: false, retryAfter: 0 });
   if (!search) return;
   let announced = false;
   function announce(body: string) {
@@ -155,24 +177,41 @@ async function lookup(id: string, game: string, refresh = false) {
     announced = true;
     toaster.toast({ title: "DeckTune · " + game, body, duration: 5500, playSound: false, showToast: true });
   }
+  if (cached.length) announce(L().found);
+  let failed = false;
   let data: Results;
   try {
     data = await lookupOnline(
       id,
       state.relay ? state.mode : 2,
       fetchNoCors,
-      (partial) => {
-        if (request === sequence && partial.status.length < state.enabled.length) update(partial);
+      partial => {
+        if (request !== sequence) return;
+        update({ ...partial, rows: rows(), cachedAt: stamp(), cachedOnly: false });
         if (partial.rows.length) announce(L().found);
       },
-      state.enabled,
+      pending,
       active.signal,
+      snapshot,
+      (source, entry) => {
+        if (request !== sequence) return;
+        const old = snapshot[source];
+        if (old?.rows !== entry.rows) entry.rows = mergeRows(old?.rows ?? [], entry.rows);
+        snapshot[source] = entry;
+        if (!storeEntry(id, source, entry)) failed = true;
+      },
     );
   } catch {
     data = { rows: [], errors: ["Ошибка DeckTune"], status: [] };
   }
   if (request !== sequence) return;
-  update({ ...data, busy: false });
+  data.rows = rows();
+  const next = sources.map(source => {
+    const e = snapshot[source];
+    return e && fresh(e) ? expires(e) : Date.now() + 300000;
+  });
+  update({ ...data, busy: false, cachedAt: stamp(), cacheFailed: failed,
+    cachedOnly: !data.status.length, retryAfter: Math.min(...next) });
   announce(
     data.rows.length
       ? L().found
@@ -180,6 +219,29 @@ async function lookup(id: string, game: string, refresh = false) {
         ? L().network + " · " + L().error
         : L().empty + " · " + L().report,
   );
+}
+
+let marker: Marker | undefined;
+function loadMarker(id: string) {
+  try {
+    marker = id ? JSON.parse(readSetting("active." + id) || "null") : undefined;
+  } catch {
+    marker = undefined;
+  }
+}
+function rememberActive(id: string, next?: Marker) {
+  if (state.id !== id) return;
+  marker = next;
+  save("active." + id, JSON.stringify(next ?? null));
+  update({ active: matchMarker(id, marker) });
+}
+function removeLegacyHistory() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && /^decktune\.history\.\d+$/.test(key)) localStorage.removeItem(key);
+    }
+  } catch { update({ saveFailed: true }); }
 }
 
 let batteryDue = 0,
@@ -244,10 +306,11 @@ function poll() {
   if (state.id !== id) {
     clearHistory();
     scheduleRelease(id);
-    update({ favorites: readFavorites(id), active: "" });
+    loadMarker(id);
+    update({ favorites: readFavorites(id), active: matchMarker(id, marker) });
     void lookup(id, app?.display_name || id);
   } else if (listeners.size && id) {
-    const active = activeKey(id);
+    const active = matchMarker(id, marker);
     if (active !== state.active) update({ active });
   }
 }
@@ -422,6 +485,14 @@ function settingsPanel(s: State, back: () => void) {
       </PanelSection>
       {updatePanel(s)}
       {networkPanel(s)}
+      <PanelSection title={l.cache + " · ≈ " + Math.ceil(cacheBytes()/1024) + " KiB"}>
+        {action(l.clearCache, () => {
+          resetSearch();
+          const ok = clearCache();
+          update({cacheFailed: !ok, checked: ok && !!state.id && !!state.enabled.length && state.search !== "manual"});
+        })}
+        {s.cacheFailed && <PanelSectionRow>{l.error}</PanelSectionRow>}
+      </PanelSection>
     </>
   );
 }
@@ -571,6 +642,8 @@ function remaining(r: Report) {
   return n == null ? "" : t(durationLabel(n));
 }
 function card(r: Report, full = false) {
+  const key = reportKey(r);
+  const isActive = state.active === key;
   const time = remaining(r);
   const fps = r.fpsLabel?.replace(/ *fps$/i, "") || String(r.fps || "—");
   const battery = (t(r.battery) || "—").replace(/ (00 мин|00 min)$/, "");
@@ -578,21 +651,26 @@ function card(r: Report, full = false) {
     <div
       className="dt-card"
       style={{
-        background: "#223242",
+        background: isActive ? "#183b3b" : "#1d3143",
+        borderInlineStart: "3px solid " + (r.model === "OLED" ? "#ffa34d" : r.model === "LCD" ? "#64c4ff" : "#7390a6"),
         borderRadius: 6,
-        padding: "10px 11px",
+        padding: full ? "10px" : "7px 9px",
         color: "#f4f8fc",
         textAlign: "start",
         whiteSpace: "normal",
-        lineHeight: 1.35,
+        lineHeight: 1.23,
         overflowWrap: "anywhere",
         boxSizing: "border-box",
         width: "100%",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontSize: 13 }}>
-        {state.favorites.includes(reportKey(r)) && <span style={{ color: "#ffd267" }}>★</span>}
-        {state.active === reportKey(r) && <strong style={{ color: "#86edbc" }}>{L().active}</strong>}
+      {isActive && (
+        <div style={{ color: "#86edbc", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+          <span aria-hidden="true">● </span>{L().active}
+        </div>
+      )}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 13 }}>
+        {state.favorites.includes(key) && <span style={{ color: "#ffd267" }}>★</span>}
         {badge(r.model)}
         <b
           dir="auto"
@@ -606,7 +684,7 @@ function card(r: Report, full = false) {
         >
           {(r.title === "Рекомендации редакции" ? "SteamDeckHQ" : r.title) || "—"}
         </b>
-        <span style={{ color: "#b9c9d8", fontSize: 12 }}>{r.source}</span>
+        <span style={{ color: "#b9c9d8", fontSize: 12, maxWidth: "48%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: full ? "normal" : "nowrap" }}>{r.source}</span>
       </div>
       <div
         style={{
@@ -614,8 +692,8 @@ function card(r: Report, full = false) {
           gridTemplateColumns: "minmax(0,0.74fr) minmax(0,0.85fr) minmax(0,1.41fr)",
           gap: 6,
           borderTop: "1px solid #ffffff24",
-          marginTop: 8,
-          paddingTop: 8,
+          marginTop: 5,
+          paddingTop: 5,
         }}
       >
         {metric("M2 3H18V14H2ZM6 18H14M10 14V18", "FPS", fps)}
@@ -632,8 +710,8 @@ function card(r: Report, full = false) {
             fontSize: 13,
             color: "#99eac0",
             borderTop: "1px solid #ffffff24",
-            marginTop: 8,
-            paddingTop: 7,
+            marginTop: 5,
+            paddingTop: 4,
           }}
         >
           <span>
@@ -667,7 +745,7 @@ const panelCss = `
   .decktune-ui .dt-report {
     display:block!important;box-sizing:border-box;width:100%!important;
     height:auto!important;min-height:0!important;min-width:0!important;
-    padding:0!important;margin:4px 0!important;border:0!important;
+    padding:0!important;margin:2px 0!important;border:0!important;
     border-radius:6px!important;background:transparent!important;
     box-shadow:none!important;text-shadow:none!important;
   }
@@ -758,7 +836,11 @@ function Content() {
   useEffect(() => {
     listeners.add(set);
     set(state);
-    if (state.id) void refreshBattery();
+    if (state.id) {
+      const active = matchMarker(state.id, marker);
+      if (state.active !== active) update({ active });
+      void refreshBattery();
+    }
     panelLookup();
     return () => {
       listeners.delete(set);
@@ -926,6 +1008,13 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
   );
 }
 function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null } }) {
+  const storageKey = "presets." + s.id;
+  const [presets, setPresets] = useState(() => readPresets(readSetting(storageKey)));
+  const [expanded, expand] = useState("");
+  const storePresets = (next: Preset[]) => {
+    save(storageKey, JSON.stringify(next));
+    if (!state.saveFailed) setPresets(next);
+  };
   const [sort, change] = useState(s.initialSort);
   useEffect(() => change(s.initialSort), [s.initialSort]);
   const [settings, configure] = useState(false);
@@ -959,27 +1048,26 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
   // A single Decky scroll container survives all internal screen transitions.
   useEffect(() => positionPanel(panel.current), [panel, screen, selected, second]);
 
-  const refreshActive = () => {
-    if (state.id === s.id) update({ active: activeKey(s.id) });
-  };
   const restore = async () => {
     if (undo === "pending") return;
     setUndo("pending");
     const restored = await undoGame(s.id, () => Router.MainRunningApp?.appid);
     setUndo(restored ? "ok" : "failed");
-    refreshActive();
+    if (restored) rememberActive(s.id);
   };
   const target = sort === 3 ? "OLED" : sort === 4 ? "LCD" : s.model;
   const score = (r: Report) =>
     sort === 1 ? r.minutes : sort === 2 ? r.fps : target && r.model === target ? 2 : r.model ? 1 : 0;
   const showList = !settings && !posting && !second && (!selected || picking);
-  const items = favoritesOnly && !picking ? s.rows.filter((r) => s.favorites.includes(reportKey(r))) : s.rows;
-  const rows = showList ? [...items].sort((a, b) => score(b) - score(a)) : s.rows;
+  const items = favoritesOnly && !picking
+    ? s.rows.filter((r) => s.favorites.includes(reportKey(r)))
+    : s.rows;
+  const rows = showList ? sortedReports(items, s.active, score) : s.rows;
   const l = L();
   const list = (items: Report[], onPick: (r: Report) => void) => (
     <>
       {items.slice(0, limit).map((r, i) => (
-        <PanelSectionRow key={r.url + String(i)}>
+        <PanelSectionRow key={reportKey(r) + String(i)}>
           <DialogButton
             className="dt-report"
             style={{ padding: 0, width: "100%", minWidth: 0, height: "auto" }}
@@ -998,8 +1086,8 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
       panelLookup();
     } else if (second) setSecond(undefined);
     else if (picking) pick(false);
+    else if (applying) setApplying(false);
     else if (selected) {
-      setApplying(false);
       select(undefined);
       setUndo("");
     } else if (posting) post(false);
@@ -1017,7 +1105,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
             gap: 8,
             flexWrap: "wrap",
             alignItems: "center",
-            padding: "6px 0 10px",
+            padding: "4px 0 6px",
             overflowWrap: "anywhere",
           }}
         >
@@ -1030,13 +1118,13 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
         </div>
       </PanelSectionRow>
       {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
-      {!posting && !selected && action("⚙ " + l.settings, () => configure(true))}
     </PanelSection>
   );
   useEffect(() => {
     if (!settings) panelLookup();
   }, [s.id, settings]);
   if (settings) return settingsPanel(s, goBack);
+  const footer = <PanelSection>{action("⚙ " + l.settings, () => configure(true))}</PanelSection>;
   if (!s.id)
     return (
       <>
@@ -1048,6 +1136,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
             </p>
           </PanelSectionRow>
         </PanelSection>
+        {footer}
       </>
     );
   if (posting)
@@ -1120,12 +1209,26 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
       <>
         {head}
         <PanelSection>
-          {action("‹ " + l.profiles, goBack)}
+          {action("‹ " + (applying ? l.back : l.profiles), goBack)}
           <PanelSectionRow>{card(selected, true)}</PanelSectionRow>
-          {action((s.favorites.includes(reportKey(selected)) ? "★ " : "☆ ") + l.favorites, () =>
+          {!applying && action((s.favorites.includes(reportKey(selected)) ? "★ " : "☆ ") + l.favorites, () =>
             toggleFavorite(s.id, reportKey(selected)),
           )}
+          {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
+          {presets.map((p,i) => p.report === selected && !applying &&
+            action("− " + l.presets + " #" + (i+1), () => {
+              storePresets(presets.filter(v => v !== p));
+              if (!state.saveFailed) goBack();
+            }, String(i)))}
           <ApplyProfile
+            presetKeys={presets.find(p => p.report === selected)?.keys}
+            presetControl={keys => {
+              const saved = presets.find(p => reportKey(p.report) === reportKey(selected)
+                && JSON.stringify(p.keys) === JSON.stringify(keys)
+                && JSON.stringify(p.report) === JSON.stringify(selected));
+              return saved ? <PanelSectionRow>✓ {l.presets} #{presets.indexOf(saved)+1}</PanelSectionRow>
+                : action("+ " + l.presets, () => storePresets([...presets, {report: {...selected}, keys}]));
+            }}
             open={applying}
             expand={setApplying}
             undoControl={
@@ -1143,17 +1246,20 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
               </>
             }
             onApplied={() => {
+              if (state.id !== s.id) return;
               setUndo("");
-              refreshActive();
+              const next = confirmedMarker(s.id);
+              if (next && next.key === reportKey(selected)) rememberActive(s.id, next);
+              else update({active: matchMarker(s.id, marker)});
             }}
             profileKey={reportKey(selected)}
-            key={selected.url}
+            key={reportKey(selected)}
             report={selected}
             id={s.id}
             model={s.model}
             language={lang()}
           />
-          {s.rows.length > 1 && action(l.compare, () => pick(true))}
+          {!applying && s.rows.length > 1 && action(l.compare, () => pick(true))}
           {selected.battery.startsWith("≈") && (
             <PanelSectionRow>
               <small>≈ {l.estimate}</small>
@@ -1201,15 +1307,33 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
         })}
         <PanelSection>
           {action(l.source + " ↗", () => open(selected.url))}
-          {action("‹ " + l.profiles, goBack)}
+          {action("‹ " + (applying ? l.back : l.profiles), goBack)}
         </PanelSection>
       </>
     );
   }
+  const toggleSection = (name: string) => expand(expanded === name ? "" : name);
+  const local = presets.length > 0 && (
+    <PanelSection>
+      {!!presets.length && action((expanded === "local" ? "▾ " : "▸ ") + l.presets + " · " + presets.length, () => toggleSection("local"))}
+      {expanded === "local" && presets.map((entry, i) => {
+        const {report, keys} = entry;
+        const fps = keys.includes("fps") && fpsChoice(report, s.model)?.fps;
+        const summary = [
+          "#" + (i + 1),
+          fps && fps + " FPS",
+          keys.includes("tdp") && "TDP " + power(report.tdp),
+          l.settings + " × " + keys.length,
+        ].filter(Boolean).join(" · ");
+        return action(summary, () => select(report), expanded + i);
+      })}
+    </PanelSection>
+  );
   if (!s.checked && !s.busy)
     return (
       <>
         {head}
+        {local}
         <PanelSection title={l.search}>
           <PanelSectionRow>
             <p style={{ fontSize: 14 }}>
@@ -1221,13 +1345,24 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
           {!!s.enabled.length && action(l.find, () => void lookup(s.id, s.game, true))}
           {action("+ " + l.report, () => post(true))}
         </PanelSection>
+        {footer}
       </>
     );
   return (
     <>
       {head}
+      {local}
       {!!s.rows.length && (
         <PanelSection>
+          {!!items.length && action((expanded === "tips" ? "▾ " : "▸ ") + l.recommendations, () => toggleSection("tips"))}
+          {expanded === "tips" && recommend(items, s.model).map((r,i) => r &&
+            action(<div style={{ whiteSpace: "normal", lineHeight: 1.4 }}>
+                <strong>{[l.highest, l.balanced, l.longest][i]}</strong>
+                <div style={{ fontSize: 13 }}>
+                  {[r.model, r.fps > 0 && (r.fpsLabel || r.fps + " FPS"), r.minutes > 0 && t(r.battery)].filter(Boolean).join(" · ")}
+                </div>
+              </div>,
+              () => select(r), String(i)))}
           {(s.favorites.length > 0 || favoritesOnly) &&
             action((favoritesOnly ? "★ " : "☆ ") + l.favorites + " · " + (favoritesOnly ? l.on : l.off), () =>
               filterFavorites(!favoritesOnly),
@@ -1239,18 +1374,27 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
         </PanelSection>
       )}
       <PanelSection title={s.busy ? l.loading : l.profiles + " · " + rows.length}>
+        {!!s.cachedAt && (
+          <PanelSectionRow>
+            <small>{[s.cachedOnly && s.errors.length ? l.offline : s.cachedOnly ? l.cache : l.updated,
+              new Date(s.cachedAt).toLocaleString(lang(), {dateStyle:"short", timeStyle:"short"})].join(" · ")}</small>
+          </PanelSectionRow>
+        )}
+        {s.cacheFailed && <PanelSectionRow>{l.cache + " · " + l.save}</PanelSectionRow>}
         {!!s.errors.length && (
           <PanelSectionRow>{l.error + " · " + l.settings + " → " + l.network}</PanelSectionRow>
         )}
-        {!s.busy && !rows.length && !s.errors.length && <PanelSectionRow>{l.empty}</PanelSectionRow>}
+        {!s.busy && !rows.length && !s.errors.length && !!s.cachedAt && <PanelSectionRow>{l.empty}</PanelSectionRow>}
         {!s.busy && action("+ " + l.report, () => post(true))}
         {list(rows, select)}
         {!s.busy && action(l.refresh, () => void lookup(s.id, s.game, true))}
       </PanelSection>
+      {footer}
     </>
   );
 }
 export default definePlugin(() => {
+  removeLegacyHistory();
   void steamLanguage().then((detected) => update({ detected }));
   void device()
     .then((model) => update({ model }))

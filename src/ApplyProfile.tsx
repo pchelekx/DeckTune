@@ -67,6 +67,8 @@ export function ApplyProfile({
   profileKey,
   onApplied,
   undoControl,
+  presetKeys,
+  presetControl,
   id,
   model,
   language,
@@ -76,6 +78,8 @@ export function ApplyProfile({
   report: Report;
   profileKey: string;
   onApplied: () => void;
+  presetKeys?: string[];
+  presetControl: (keys: string[]) => React.ReactNode;
   undoControl: React.ReactNode;
   id: string;
   model: string;
@@ -150,13 +154,13 @@ export function ApplyProfile({
   const sorted = availability
     .map((a) => {
       const key = jobs[a.index]?.key;
-      if (key === "sharp" && selected.filter && extras.find((x) => x.kind === "filter")?.value !== 3)
+      if (key === "sharp" && (selected.filter ?? presetKeys?.includes('filter')) && extras.find((x) => x.kind === "filter")?.value !== 3)
         return { ...a, reason: "sharp" };
       return a;
     })
     .sort((a, b) => Number(!!a.reason) - Number(!!b.reason));
   const available = new Set(sorted.filter((a) => !a.reason).map((a) => jobs[a.index]?.key));
-  const enabled = (j: (typeof jobs)[number]) => available.has(j.key) && (selected[j.key] ?? j.initial);
+  const enabled = (j: (typeof jobs)[number]) => available.has(j.key) && (selected[j.key] ?? presetKeys?.includes(j.key) ?? j.initial);
   const chosen = jobs.filter(enabled);
   const toggle = (j: (typeof jobs)[number]) => {
     const next = { ...selected, [j.key]: !enabled(j) };
@@ -176,17 +180,16 @@ export function ApplyProfile({
     if (pending || !chosen.length) return;
     setStage("pending");
     setResults({});
-    setStage(
-      await applySelected(
-        id,
-        chosen,
-        () => Router.MainRunningApp?.appid,
-        { model, query: gamescopeDisplay },
-        (i, status, detail) => setResults((prev) => ({ ...prev, [chosen[i].key]: { status, detail } })),
-        undefined,
-        profileKey,
-      ),
+    const status = await applySelected(
+      id,
+      chosen,
+      () => Router.MainRunningApp?.appid,
+      { model, query: gamescopeDisplay },
+      (i, status, detail) => setResults((prev) => ({ ...prev, [chosen[i].key]: { status, detail } })),
+      undefined,
+      profileKey,
     );
+    setStage(status);
     onApplied();
   };
   const errors: Record<string, string> = {
@@ -293,6 +296,7 @@ export function ApplyProfile({
       {stage === "pending" && <PanelSectionRow>{l.checking}</PanelSectionRow>}
       {stage && stage !== "pending" && stage !== "done" && <PanelSectionRow>{status(stage)}</PanelSectionRow>}
       {!pending && chosen.length > 0 && action(l.apply + " · " + chosen.length, () => void submit())}
+      {!pending && chosen.length > 0 && presetControl(chosen.map(j => j.key).sort())}
       {!pending && undoControl}
       {!pending && action("‹ " + l.back, () => expand(false))}
       {manualInfo}

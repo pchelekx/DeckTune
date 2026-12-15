@@ -1,4 +1,10 @@
 {
+  "recommendations": "Doporučení",
+  "balanced": "Rovnováha",
+  "presets": "Moje předvolby",
+  "cache": "Mezipaměť",
+  "clearCache": "Vymazat mezipaměť",
+  "offline": "Offline",
   "steam": "czech",
   "name": "Čeština",
   "settings": "Nastavení",

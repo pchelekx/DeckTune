@@ -1,4 +1,10 @@
 {
+  "recommendations": "Rekomendacje",
+  "balanced": "Równowaga",
+  "presets": "Moje profile",
+  "cache": "Pamięć podręczna",
+  "clearCache": "Wyczyść pamięć podręczną",
+  "offline": "Offline",
   "steam": "polish",
   "name": "Polski",
   "settings": "Ustawienia",
