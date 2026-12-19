@@ -1,5 +1,5 @@
 import type { Report, Source } from "./network";
-import { validReport } from "./presets.ts";
+import { validReport } from "./profiles.ts";
 
 const prefix = "decktune.cache.v1.";
 const hour = 3600000;
@@ -70,6 +70,7 @@ export function clearCache() {
   try {
     measured = undefined;
     for (const f of files()) localStorage.removeItem(f.key);
+    measured = 0;
     return true;
   } catch { return false; }
 }
@@ -80,15 +81,23 @@ export function storeEntry(id: string, source: Source, entry: Entry) {
     const value = JSON.stringify(entry);
     const size = 2 * (key.length + value.length);
     if (size > maxBytes) return false;
-    const others = files().filter(f => f.key !== key).sort((a,b) => a.time-b.time);
-    let total = others.reduce((n,f) => n+f.bytes, size);
+    const previous = localStorage.getItem(key);
+    const replaced = previous === null ? 0 : 2 * (key.length + previous.length);
+    let total = cacheBytes() - replaced + size;
+    // Do not evict other games if the new write fails.
     localStorage.setItem(key, value);
-    measured = undefined;
-    for (const f of others) {
-      if (total <= maxBytes) break;
-      localStorage.removeItem(f.key);
-      total -= f.bytes;
+    if (total > maxBytes) {
+      const oldest = files().filter(f => f.key !== key).sort((a, b) => a.time - b.time);
+      for (const f of oldest) {
+        localStorage.removeItem(f.key);
+        total -= f.bytes;
+        if (total <= maxBytes) break;
+      }
     }
+    measured = total;
     return true;
-  } catch { return false; }
+  } catch {
+    measured = undefined;
+    return false;
+  }
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readPresets, recommend } from "./src/presets.ts";
+import { readPresets, recommend, sortedReports } from "./src/profiles.ts";
 import { parse } from "./src/network.ts";
 const [base] = parse('[{"app_id":1,"id":2,"device":"steamdeck_oled","power_draw":10,"average_framerate":60,"tdp_limit":10}]',"ShareDeck","1");
 const fast = {...base, minutes:100};
@@ -13,7 +13,6 @@ const presets=[{report:mid,keys:["tdp"]},{report:mid,keys:["fps","tdp"]}];
 assert.deepEqual(readPresets(JSON.stringify([null,...presets,{report:{...mid,url:"javascript:x"},keys:["fps"]}])),presets);
 assert.deepEqual(readPresets("broken"),[]);
 
-import { sortedReports } from "./src/profiles.ts";
 const profiles = Array.from({length:15}, (_,i)=>({...base, url:"report"+i, fps:60-i}));
 const pinned = sortedReports(profiles, "report14", r=>r.fps);
 assert.equal(pinned[0].url,"report14");

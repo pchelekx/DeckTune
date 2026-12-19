@@ -3,8 +3,9 @@ import { fresh, loadCache, mergeRows, clearCache, cacheBytes, storeEntry } from 
 import { lookupOnline, parse } from "./src/network.ts";
 const store = new Map([["decktune.presets.1","keep"],["decktune.favorites.1","keep"],
   ["decktune.search","launch"],["decktune.mode","2"],["decktune.updateAlerts","off"]]);
+let scans=0;
 globalThis.localStorage = {
-  get length(){return store.size}, key:i=>[...store.keys()][i],
+  get length(){return store.size}, key:i=>{scans++;return [...store.keys()][i]},
   getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
 };
 const [r]=parse('[{"app_id":1,"id":2,"average_framerate":40}]',"ShareDeck","1");
@@ -35,7 +36,25 @@ await lookupOnline("1",1,async (url,init)=>{
   return Response.json([]);
 },()=>{},["ShareDeck"],undefined,{ShareDeck:old});
 assert.deepEqual(seen,[undefined]);
-assert(cacheBytes()>0);
+const initialBytes=cacheBytes();
+assert(initialBytes>0);
+scans=0;
+assert(storeEntry("1","ShareDeck",old));
+assert.equal(cacheBytes(),initialBytes);
+assert(storeEntry("2","ShareDeck",old));
+assert.equal(cacheBytes(),2*initialBytes);
+assert.equal(scans,0);
+const large={...r, title:"x".repeat(800000)};
+assert(storeEntry("3","ShareDeck",{time:1,rows:[large]}));
+assert(storeEntry("4","ShareDeck",{time:2,rows:[large]}));
+assert.equal(loadCache("3",["ShareDeck"]).ShareDeck,undefined);
+assert(loadCache("4",["ShareDeck"]).ShareDeck);
+assert(cacheBytes()<=3*1024*1024);
+const setItem = localStorage.setItem;
+localStorage.setItem = () => { throw Error("Quota exceeded"); };
+assert.equal(storeEntry("5","ShareDeck",{time:3,rows:[large]}),false);
+assert(loadCache("4",["ShareDeck"]).ShareDeck);
+localStorage.setItem = setItem;
 assert(clearCache());
 assert.equal(cacheBytes(),0);
 assert.equal(store.get("decktune.presets.1"),"keep");

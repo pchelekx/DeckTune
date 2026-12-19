@@ -1,7 +1,6 @@
 import { cacheBytes, clearCache, expires, fresh, loadCache, mergeRows, storeEntry } from "./cache";
-import { readPresets, recommend, type Preset } from "./presets";
 import { fpsChoice, confirmedMarker, matchMarker, type Marker, canUndo, clearHistory, undoGame } from "./performance";
-import { rankSetting, reportKey, sortedReports } from "./profiles";
+import { rankSetting, readPresets, recommend, reportKey, sortedReports, type Preset } from "./profiles";
 import { ApplyProfile, action } from "./ApplyProfile";
 import { remainingMinutes, durationLabel, type Battery } from "./battery";
 import pkg from "../package.json";
@@ -28,7 +27,6 @@ import {
 } from "@decky/ui";
 import { callable, definePlugin, toaster, fetchNoCors } from "@decky/api";
 import { useEffect, useState } from "react";
-import { FaSlidersH } from "react-icons/fa";
 
 import { lookupOnline, sourceNames, modes, type Results, type Report } from "./network";
 const installedTag = "v" + pkg.version;
@@ -166,10 +164,22 @@ async function lookup(id: string, game: string, refresh: boolean | "panel" = fal
   };
   const search = !!id && sources.length > 0 && (!!refresh || state.search === "launch");
   const pending = sources.filter(source => refresh === true || !fresh(snapshot[source]));
+  const retryAfter = () => {
+    const now = Date.now();
+    return Math.min(...sources.map(source => {
+      const entry = snapshot[source];
+      return entry && fresh(entry, now) ? expires(entry) : now + 300000;
+    }));
+  };
   const cached = rows();
-  // Manual search can display stored data but must never trigger background requests.
-  update({ id, game, busy: !!search && !!pending.length, checked: !!search || (state.search === "manual" && !!cached.length),
-    status: [], errors: [], rows: cached, cachedAt: stamp(), cachedOnly: true, cacheFailed: false, retryAfter: 0 });
+  update({
+    id, game,
+    busy: search && pending.length > 0,
+    checked: search || (state.search === "manual" && cached.length > 0),
+    status: [], errors: [], rows: cached,
+    cachedAt: stamp(), cachedOnly: true, cacheFailed: false,
+    retryAfter: search && !pending.length ? retryAfter() : 0,
+  });
   if (!search) return;
   let announced = false;
   function announce(body: string) {
@@ -178,6 +188,10 @@ async function lookup(id: string, game: string, refresh: boolean | "panel" = fal
     toaster.toast({ title: "DeckTune · " + game, body, duration: 5500, playSound: false, showToast: true });
   }
   if (cached.length) announce(L().found);
+  if (!pending.length) {
+    if (!cached.length) announce(L().empty + " · " + L().report);
+    return;
+  }
   let failed = false;
   let data: Results;
   try {
@@ -206,12 +220,8 @@ async function lookup(id: string, game: string, refresh: boolean | "panel" = fal
   }
   if (request !== sequence) return;
   data.rows = rows();
-  const next = sources.map(source => {
-    const e = snapshot[source];
-    return e && fresh(e) ? expires(e) : Date.now() + 300000;
-  });
   update({ ...data, busy: false, cachedAt: stamp(), cacheFailed: failed,
-    cachedOnly: !data.status.length, retryAfter: Math.min(...next) });
+    cachedOnly: !data.status.length, retryAfter: retryAfter() });
   announce(
     data.rows.length
       ? L().found
@@ -808,7 +818,6 @@ function Content() {
       if (state.active !== active) update({ active });
       void refreshBattery();
     }
-    panelLookup();
     return () => {
       listeners.delete(set);
     };
@@ -1026,7 +1035,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
   const score = (r: Report) =>
     sort === 1 ? r.minutes : sort === 2 ? r.fps : target && r.model === target ? 2 : r.model ? 1 : 0;
   const showList = !settings && !posting && !second && (!selected || picking);
-  const items = favoritesOnly && !picking
+  const items = showList && favoritesOnly && !picking
     ? s.rows.filter((r) => s.favorites.includes(reportKey(r)))
     : s.rows;
   const rows = showList ? sortedReports(items, s.active, score) : s.rows;
@@ -1357,7 +1366,7 @@ export default definePlugin(() => {
   return {
     name: "DeckTune",
     titleView: <DeckTitle />,
-    icon: <FaSlidersH />,
+    icon: <Mark />,
     content: <Content />,
     onDismount() {
       clearInterval(timer);
