@@ -6,7 +6,7 @@
 <p align="center"><strong>English</strong>　·　<a href="README.ru.md">Русский</a></p>
 <!-- download:start -->
 <p align="center">
-  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.7.0/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.7.0-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download ZIP · DeckTune v0.7.0"></a>
+  <a href="https://github.com/pchelekx/DeckTune/releases/download/v0.8.0/DeckTune.zip"><img src="https://img.shields.io/badge/Download_ZIP-v0.8.0-57BDF9?style=for-the-badge&amp;labelColor=101D2D" alt="Download ZIP · DeckTune v0.8.0"></a>
 </p>
 <!-- download:end -->
 

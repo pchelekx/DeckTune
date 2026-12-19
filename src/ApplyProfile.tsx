@@ -224,7 +224,7 @@ export function ApplyProfile({
           : ((ru && errors[code]) || l.error) + " (" + code + ")";
   const manualInfo = manual.length ? (
     <PanelSectionRow>
-      <p style={{ fontSize: 13, color: "#c0d0df" }}>
+      <p style={{ fontSize: 14, color: "var(--dt-secondary)" }}>
         {l.manual} · {manual.map((k) => t(k)).join(", ")}
       </p>
     </PanelSectionRow>
@@ -261,7 +261,7 @@ export function ApplyProfile({
         if (reason)
           return (
             <PanelSectionRow key={j.key}>
-              <div aria-disabled="true" style={{ fontSize: 14, color: "#a6b2be", padding: "7px 0" }}>
+              <div aria-disabled="true" style={{ fontSize: 14, color: "var(--dt-muted)", padding: "8px 0" }}>
                 <div>{j.label}</div>
                 <small>{(ru && errors[reason]) || l.error + " (" + reason + ")"}</small>
               </div>
@@ -277,12 +277,12 @@ export function ApplyProfile({
                 <div
                   role="status"
                   style={{
-                    fontSize: 13,
+                    fontSize: 14,
                     color: ["same", "ok"].includes(r.status)
-                      ? "#86edbc"
+                      ? "var(--dt-good)"
                       : r.status === "pending"
                         ? "inherit"
-                        : "#ffba98",
+                        : "var(--dt-warn)",
                   }}
                 >
                   {status(r.status)}

@@ -53,6 +53,7 @@
   "unplug": "Débranchez le chargeur au préalable.",
   "login": "Se connecter",
   "source": "Voir la source",
+  "inReport": "Autonomie",
   "battery": "Batterie",
   "tdp": "Limite de TDP",
   "power": "Consommation totale",

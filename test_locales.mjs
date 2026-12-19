@@ -66,7 +66,7 @@ async function network(url) {
 }
 globalThis.window = {
   __DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit: {
-    connect: () => ({ _version: 3, callable: () => async () => "OLED", fetchNoCors: network }),
+    connect: () => ({ _version: 3, callable: name => async () => name==="battery_state" ? {percent:70,wh:35} : "OLED", fetchNoCors: network }),
   },
 };
 for (const id of languages) {
@@ -94,6 +94,7 @@ for (const id of languages) {
       buttons = [],
       menus = [],
       cards = [],
+      fills = [],
       texts = [];
     function visit(node) {
       if (Array.isArray(node)) return node.forEach(visit);
@@ -107,12 +108,13 @@ for (const id of languages) {
       if (p["data-result"]) results.push([p["data-result"], p.children[1].props.children]);
       if (p.onClick) buttons.push(p);
       if (p.onChange) menus.push(p);
+      if (p.className === "dt-fill") fills.push(p.style.width);
       if (p.className === "dt-card") cards.push(p);
       if (p.className === "decktune-ui") assert.equal(p.dir, id === "ar" ? "rtl" : "ltr");
       visit(p.children);
     }
     visit(plugin.content);
-    return { buttons, menus, cards, texts, results };
+    return { buttons, menus, cards, texts, results, fills };
   }
   const l = catalog[id];
   render().buttons.find(b => String(b.children).includes(l.presets)).onClick();
@@ -121,7 +123,7 @@ for (const id of languages) {
   render().buttons.find(b => String(b.children).startsWith("− " + l.presets)).onClick();
   assert.equal(prefs.get("decktune.presets.123"), "[]");
   assert(!prefs.has("decktune.history.123"));
-  assert.equal(render().buttons.at(-1).children,"⚙ " + l.settings);
+  assert.equal(render().buttons.at(-1).children,l.settings);
   render()
     .buttons.find((btn) => btn.children === l.find)
     .onClick();
@@ -137,9 +139,11 @@ for (const id of languages) {
   window.settingsStore.clientSettings.steamos_tdp_limit=7;
   tick();
   assert(render().texts.includes(l.active));
-  assert.equal(list.buttons.at(-1).children, "⚙ " + l.settings);
+  assert.equal(list.buttons.at(-1).children, l.settings);
   list.buttons.find(b => String(b.children).includes(l.recommendations)).onClick();
   assert(render().texts.includes(l.balanced));
+  assert(list.texts.includes(l.inReport));
+  assert.deepEqual(list.fills, ["70%","70%"]);
   assert(list.texts.includes(l.battery));
   assert.equal(list.menus[0].rgOptions.length, 5);
   list.menus[0].onChange({ data: 2 });
@@ -167,8 +171,8 @@ for (const id of languages) {
     ["worse", "45"],
   ]);
   assert.deepEqual(
-    pair.results.slice(2, 8).map(([v]) => v),
-    ["worse", "better", "neutral", "neutral", "worse", "better"],
+    pair.results.slice(2, 10).map(([v]) => v),
+    ["worse", "better", "neutral", "neutral", "neutral", "neutral", "worse", "better"],
   );
   pair.buttons.find((b) => String(b.children).includes(l.diffOnly)).onClick();
   const diff = render();
@@ -187,7 +191,7 @@ for (const id of languages) {
   DFL.Router.MainRunningApp = undefined;
   tick();
   assert(!render().texts.includes(l.active));
-  assert.equal(render().buttons.at(-1).children,"⚙ " + l.settings);
+  assert.equal(render().buttons.at(-1).children,l.settings);
   DFL.Router.MainRunningApp = {appid:123,display_name:"Test game"};
   tick();
   assert(render().texts.includes(l.active));

@@ -356,7 +356,7 @@ function updatePanel(s: State) {
   return (
     <PanelSection title={l.updates + " · " + installedTag}>
       <PanelSectionRow>
-        <div style={{ fontSize: 13, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 14, lineHeight: 1.5 }}>
           {l.github}
           {s.release && (
             <p>
@@ -381,7 +381,7 @@ function updatePanel(s: State) {
       {s.downloading && <PanelSectionRow>{l.loading}</PanelSectionRow>}
       {s.downloadError && (
         <PanelSectionRow>
-          <p style={{ color: "#ffba91" }}>
+          <p style={{ color: "var(--dt-warn)" }}>
             {l.error} ·{" "}
             {s.downloadError === "network"
               ? l.network
@@ -394,7 +394,7 @@ function updatePanel(s: State) {
       {s.file && (
         <PanelSectionRow>
           <div style={{ overflowWrap: "anywhere", lineHeight: 1.55 }}>
-            <p dir="ltr" style={{ color: "#84e1c2" }}>
+            <p dir="ltr" style={{ color: "var(--dt-good)" }}>
               ✓ {s.file}
             </p>
             {l.install}
@@ -444,7 +444,7 @@ function settingsPanel(s: State, back: () => void) {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <div style={{ fontSize: 13, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 14, lineHeight: 1.45 }}>
             <strong>
               {l.launch} · {l.search} + {l.notifications}
             </strong>
@@ -509,7 +509,7 @@ function networkPanel(s: State) {
         if (search === "launch" && s.id) void lookup(s.id, s.game);
       })}
       <PanelSectionRow>
-        <p style={{ fontSize: 13 }}>
+        <p style={{ fontSize: 14 }}>
           {l.recipients} · {s.enabled.join(", ") || "—"}
           {s.mode !== 2 && s.enabled.length > 0 ? " · Jina" : ""}
         </p>
@@ -527,7 +527,7 @@ function networkPanel(s: State) {
         ),
       )}
       <PanelSectionRow>
-        <p style={{ fontSize: 13 }}>Jina · IP + App ID</p>
+        <p style={{ fontSize: 14 }}>Jina · IP + App ID</p>
       </PanelSectionRow>
       {action(s.relay ? l.disable : l.allow, () => {
         resetSearch();
@@ -544,15 +544,15 @@ function networkPanel(s: State) {
           resetSearch();
         })}
       <PanelSectionRow>
-        <div style={{ fontSize: 13, lineHeight: 1.55, overflowWrap: "anywhere" }}>
+        <div style={{ fontSize: 14, lineHeight: 1.55, overflowWrap: "anywhere" }}>
           {s.mode === 0 ? l.direct + " → " + l.error + " → Jina" : t(modes[s.mode])}
           {s.status.map((v) => (
-            <div key={v} style={{ color: "#78e7c7" }}>
+            <div key={v} style={{ color: "var(--dt-good)" }}>
               {diagnostic(v)}
             </div>
           ))}
           {s.errors.map((v) => (
-            <div key={v} style={{ color: "#ffba91" }}>
+            <div key={v} style={{ color: "var(--dt-warn)" }}>
               {diagnostic(v)}
             </div>
           ))}
@@ -563,22 +563,7 @@ function networkPanel(s: State) {
 }
 const sorts = ["Моя модель", "Больше времени", "Выше FPS", "OLED первыми", "LCD первыми"];
 function badge(kind: string) {
-  const oled = kind === "OLED";
-  return (
-    <strong
-      style={{
-        display: "inline-block",
-        borderRadius: 4,
-        padding: "3px 8px",
-        fontSize: 12,
-        lineHeight: 1.3,
-        background: oled ? "#493327" : kind ? "#163f60" : "#263440",
-        color: oled ? "#ff984d" : kind ? "#6ac9ff" : "#c2cdda",
-      }}
-    >
-      {kind || L().unknown}
-    </strong>
-  );
+  return <bdi className="dt-model" data-model={kind || ""}>{kind || L().unknown}</bdi>;
 }
 function Mark() {
   return (
@@ -597,46 +582,15 @@ function Mark() {
     </svg>
   );
 }
-function metric(icon: string, label: string, value: string, green = false) {
+function metric(label: string, value: string) {
   return (
-    <div style={{ minWidth: 0 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-          fontSize: 12,
-          color: "#c0d0de",
-          flexWrap: "wrap",
-        }}
-      >
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 21 21"
-          fill="none"
-          stroke={green ? "#84e1c2" : "#6ac9ff"}
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        >
-          <path d={icon} />
-        </svg>
-        {label}
-      </div>
-      <div
-        style={{
-          fontSize: value.length > 8 ? 14 : 16,
-          fontWeight: 700,
-          marginTop: 4,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {value}
-      </div>
+    <div className="dt-metric">
+      <span>{label}</span>
+      <bdi data-long={value.length > 8}>{value}</bdi>
     </div>
   );
 }
+
 function remaining(r: Report) {
   const n = remainingMinutes(r, state.charge, state.model);
   return n == null ? "" : t(durationLabel(n));
@@ -647,77 +601,35 @@ function card(r: Report, full = false) {
   const time = remaining(r);
   const fps = r.fpsLabel?.replace(/ *fps$/i, "") || String(r.fps || "—");
   const battery = (t(r.battery) || "—").replace(/ (00 мин|00 min)$/, "");
+  const percent = state.charge?.percent;
+  const author = r.title === "Рекомендации редакции" ? "SteamDeckHQ" : r.title;
+  const favorite = state.favorites.includes(key);
   return (
-    <div
-      className="dt-card"
-      style={{
-        background: isActive ? "#183b3b" : "#1d3143",
-        borderInlineStart: "3px solid " + (r.model === "OLED" ? "#ffa34d" : r.model === "LCD" ? "#64c4ff" : "#7390a6"),
-        borderRadius: 6,
-        padding: full ? "10px" : "7px 9px",
-        color: "#f4f8fc",
-        textAlign: "start",
-        whiteSpace: "normal",
-        lineHeight: 1.23,
-        overflowWrap: "anywhere",
-        boxSizing: "border-box",
-        width: "100%",
-      }}
-    >
-      {isActive && (
-        <div style={{ color: "#86edbc", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-          <span aria-hidden="true">● </span>{L().active}
-        </div>
-      )}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 13 }}>
-        {state.favorites.includes(key) && <span style={{ color: "#ffd267" }}>★</span>}
+    <div className="dt-card" data-active={isActive} data-full={full}>
+      <div className="dt-byline">
         {badge(r.model)}
-        <b
-          dir="auto"
-          style={{
-            flex: "1 1 44px",
-            minWidth: 0,
-            overflow: "hidden",
-            whiteSpace: full ? "normal" : "nowrap",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {(r.title === "Рекомендации редакции" ? "SteamDeckHQ" : r.title) || "—"}
-        </b>
-        <span style={{ color: "#b9c9d8", fontSize: 12, maxWidth: "48%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: full ? "normal" : "nowrap" }}>{r.source}</span>
+        <bdi className="dt-author">{author || r.source}</bdi>
+        {favorite && <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-label={L().favorites}>
+          <path d="m12 2 3 6.4 7 1-5 5 .9 7-5.9-3.3-6.1 3.3 1.1-7-5-5 7-1Z"/>
+        </svg>}
+        {author && author !== r.source && <bdi className="dt-site">{r.source}</bdi>}
       </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0,0.74fr) minmax(0,0.85fr) minmax(0,1.41fr)",
-          gap: 6,
-          borderTop: "1px solid #ffffff24",
-          marginTop: 5,
-          paddingTop: 5,
-        }}
-      >
-        {metric("M2 3H18V14H2ZM6 18H14M10 14V18", "FPS", fps)}
-        {metric("M12 1L4 12H10L8 20L17 8H11Z", "TDP", power(r.tdp))}
-        {metric("M1 5H17V16H1ZM20 9V12M5 8V13M9 8V13M13 8V13", L().battery, battery, true)}
+      {isActive && <div className="dt-active">{L().active}</div>}
+      <div className="dt-values">
+        {metric("FPS", fps)}
+        {metric("TDP", power(r.tdp))}
+        {metric(L().inReport, battery)}
       </div>
-      {time && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 6,
-            flexWrap: "wrap",
-            fontSize: 13,
-            color: "#99eac0",
-            borderTop: "1px solid #ffffff24",
-            marginTop: 5,
-            paddingTop: 4,
-          }}
-        >
-          <span>
-            {L().battery} · {state.charge?.percent}%
-          </span>
-          <strong>{time}</strong>
+      {percent !== undefined && time && (
+        <div className="dt-charge">
+          <div className="dt-charge-line">
+            <span>{L().battery} <bdi dir="ltr">{percent}%</bdi></span>
+            <bdi>{time}</bdi>
+          </div>
+          <div className="dt-track" aria-hidden="true">
+            <div className="dt-fill" style={{width: percent + "%", backgroundColor:
+              percent <= 10 ? "var(--dt-low)" : percent <= 25 ? "var(--dt-warn)" : "var(--dt-ink)"}} />
+          </div>
         </div>
       )}
     </div>
@@ -732,27 +644,82 @@ function open(url: string) {
 }
 function DeckTitle() {
   return (
-    <span className="decktune-title" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+    <span className="decktune-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <Mark />
       DeckTune
     </span>
   );
 }
+// Scoped to DeckTune so other Decky panels keep their own controls.
 const panelCss = `
-  .decktune-ui {overflow-anchor:none;isolation:isolate; min-width:0; padding-top:var(--dt-gap,56px);box-sizing:border-box}
-  .decktune-ui button {white-space:normal;overflow-wrap:anywhere;height:auto}
+  .decktune-ui {
+    --dt-text:#f2f5f7; --dt-secondary:#c7cfd5; --dt-muted:#adb8c1; --dt-line:#ffffff17;
+    --dt-surface:#262b30; --dt-raised:#30373d; --dt-ink:#82d2ff;
+    --dt-low:#ffa69d; --dt-warn:#ffbb74; --dt-good:#98dfbb;
+    overflow-anchor:none; isolation:isolate; min-width:0; color:var(--dt-text);
+    padding-top:var(--dt-gap,56px); box-sizing:border-box; font-variant-numeric:tabular-nums;
+    line-height:1.4; font-size:14px; letter-spacing:0;
+  }
+  .decktune-ui:lang(ar) {line-height:1.65}
+  .decktune-ui:lang(ja),.decktune-ui:lang(zh) {line-break:strict}
+  .decktune-ui:lang(ko) {word-break:keep-all}
+  .decktune-ui :is(b,strong) {font-weight:600}
+  .decktune-ui button {white-space:normal;overflow-wrap:anywhere;height:auto;border-radius:8px}
+  .decktune-ui button:not(.dt-report) {min-height:36px;font-weight:500;line-height:1.4}
+  .decktune-ui p {margin-block:4px 8px;line-height:1.45}
+  .decktune-ui button:not(.dt-report):is(.gpfocus,:focus-visible) {
+    outline:2px solid var(--dt-ink);outline-offset:2px;
+  }
+  .decktune-ui .dt-game:lang(ar) strong {line-height:1.65}
   .decktune-ui :is(button,[tabindex]) {scroll-margin-top:64px}
   .decktune-ui .dt-report {
     display:block!important;box-sizing:border-box;width:100%!important;
     height:auto!important;min-height:0!important;min-width:0!important;
-    padding:0!important;margin:2px 0!important;border:0!important;
-    border-radius:6px!important;background:transparent!important;
+    padding:0!important;margin:4px 0!important;border:0!important;
+    border-radius:12px!important;background:transparent!important;
     box-shadow:none!important;text-shadow:none!important;
   }
-  .decktune-ui .dt-report:is(:focus,:focus-visible,.gpfocus,:hover) .dt-card,
-  .decktune-ui .dt-report:focus-within .dt-card {
-    box-shadow:inset 0 0 0 2px #6ac9ff;background:#263e53!important;
+  .decktune-ui .dt-card {
+    box-sizing:border-box; width:100%; min-width:0; padding:12px; border-radius:12px;
+    background:var(--dt-surface); color:var(--dt-text); box-shadow:inset 0 0 0 1px var(--dt-line);
+    text-align:start; white-space:normal; overflow-wrap:anywhere; line-height:1.35;
+    font-size:14px; font-weight:400; letter-spacing:0; font-variant-numeric:tabular-nums;
   }
+  .decktune-ui:lang(ar) .dt-card {line-height:1.65}
+  .decktune-ui .dt-card[data-active=true] {background:var(--dt-raised)}
+  .decktune-ui .dt-byline,.decktune-ui .dt-charge-line,.decktune-ui .dt-game {display:flex;align-items:center;gap:8px}
+  .decktune-ui .dt-byline {font-size:12px;color:var(--dt-secondary)}
+  .decktune-ui .dt-model {display:inline-block;font-size:12px;font-weight:600;line-height:1.4;color:var(--dt-muted)}
+  .decktune-ui .dt-model[data-model=OLED] {color:var(--dt-warn)}
+  .decktune-ui .dt-model[data-model=LCD] {color:var(--dt-ink)}
+  .decktune-ui .dt-model[data-model=""] {max-width:48%}
+  .decktune-ui .dt-author {flex:1;min-width:0;font-size:14px;color:var(--dt-text);font-weight:500}
+  .decktune-ui .dt-site {max-width:44%;color:var(--dt-muted)}
+  .decktune-ui .dt-card[data-full=false] :is(.dt-author,.dt-site) {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .decktune-ui .dt-active {margin-top:4px;font-size:12px;color:var(--dt-good);font-weight:500}
+  .decktune-ui .dt-active:before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-inline-end:6px;vertical-align:2px}
+  .decktune-ui .dt-values {display:grid;grid-template-columns:minmax(0,0.7fr) minmax(0,0.95fr) minmax(0,1.35fr);gap:8px;margin-top:12px}
+  .decktune-ui .dt-metric {display:flex;flex-direction:column;min-width:0;gap:2px}
+  .decktune-ui .dt-metric span {font-size:12px;color:var(--dt-muted);flex:1}
+  .decktune-ui .dt-metric bdi {font-size:18px;font-weight:600;line-height:1.25}
+  .decktune-ui .dt-metric bdi:lang(ar) {line-height:1.6}
+  .decktune-ui .dt-metric bdi[data-long=true] {font-size:14px}
+  .decktune-ui .dt-metric:last-child {text-align:end}
+  .decktune-ui .dt-charge {margin-top:12px}
+  .decktune-ui .dt-charge-line {justify-content:space-between;font-size:12px;color:var(--dt-secondary);flex-wrap:wrap;row-gap:4px}
+  .decktune-ui .dt-charge-line>bdi {font-size:14px;color:var(--dt-text);font-weight:500}
+  .decktune-ui .dt-track {height:4px;background:#ffffff24;border-radius:4px;overflow:hidden;margin-top:4px}
+  .decktune-ui .dt-fill {height:100%;border-radius:4px}
+  .decktune-ui .dt-report:hover .dt-card {background:var(--dt-raised)}
+  .decktune-ui .dt-report:is(:focus,:focus-visible,.gpfocus,:focus-within) .dt-card {
+    box-shadow:inset 0 0 0 2px var(--dt-ink);background:var(--dt-raised);
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .decktune-ui .dt-card {transition:background-color 120ms ease-out,box-shadow 120ms ease-out}
+  }
+  .decktune-ui .dt-game {width:100%;align-items:baseline;flex-wrap:wrap;padding:4px 0 8px;overflow-wrap:anywhere}
+  .decktune-ui .dt-game strong {font-size:20px;flex:1 1 124px;line-height:1.3}
+  .decktune-ui .dt-game>span {font-size:12px;color:var(--dt-muted)}
 `;
 // Decky can restore its previous scroll offset after mounting the panel.
 function positionPanel(root: HTMLDivElement | null) {
@@ -911,7 +878,7 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
   const grid = {
     display: "grid",
     gridTemplateColumns: "repeat(2,minmax(0,1fr))",
-    gap: 10,
+    gap: 8,
     overflowWrap: "anywhere" as const,
   };
   return (
@@ -920,13 +887,13 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
       <PanelSectionRow>
         <div style={{ ...grid, fontSize: 12 }}>
           {[a, b].map((r, i) => (
-            <div key={i} style={{ padding: 7, borderRadius: 6, background: "#223242" }}>
+            <div key={i} style={{ padding: 8, borderRadius: 8, background: "var(--dt-surface)" }}>
               <b>{i ? "B" : "A"} </b>
               {badge(r.model)}
-              <div dir="auto" style={{ marginTop: 5 }}>
+              <div dir="auto" style={{ marginTop: 4 }}>
                 {t(r.title)}
               </div>
-              <div style={{ color: "#a7bacb" }}>{r.source}</div>
+              <div style={{ color: "var(--dt-muted)" }}>{r.source}</div>
             </div>
           ))}
         </div>
@@ -939,13 +906,13 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
               display: "flex",
               gap: 16,
               flexWrap: "wrap",
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 600,
-              padding: "5px 0",
+              padding: "4px 0",
             }}
           >
-            <span style={{ color: "#86edbc" }}>+ {l.better}</span>
-            <span style={{ color: "#ffa6a6" }}>− {l.worse}</span>
+            <span style={{ color: "var(--dt-good)" }}>+ {l.better}</span>
+            <span style={{ color: "var(--dt-low)" }}>− {l.worse}</span>
           </div>
         </PanelSectionRow>
       )}
@@ -954,9 +921,9 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
         <PanelSectionRow key={key}>
           <Focusable
             tabIndex={0}
-            style={{ padding: "8px 0", borderBottom: "1px solid #ffffff20", lineHeight: 1.4 }}
+            style={{ padding: "8px 0", borderBottom: "1px solid var(--dt-line)", lineHeight: 1.4 }}
           >
-            <div style={{ fontSize: 12, color: "#b9c9d8" }}>
+            <div style={{ fontSize: 12, color: "var(--dt-secondary)" }}>
               {changed && !rank ? "≠ " : ""}
               {names[key] || t(key)}
             </div>
@@ -964,7 +931,7 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
               {[x, y].map((value, i) => {
                 const score = i ? -rank : rank;
                 const good = score > 0;
-                const color = score ? (good ? "#86edbc" : "#ffa6a6") : "#eef4fa";
+                const color = score ? (good ? "var(--dt-good)" : "var(--dt-low)") : "var(--dt-text)";
                 return (
                   <div
                     key={i}
@@ -972,20 +939,20 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
                     style={{
                       display: "flex",
                       alignItems: "baseline",
-                      gap: 6,
+                      gap: 8,
                       minWidth: 0,
-                      padding: "6px 7px",
-                      borderRadius: 5,
+                      padding: "8px",
+                      borderRadius: 8,
                       color,
-                      background: score ? (good ? "#153d35" : "#462933") : "#ffffff08",
+                      background: score ? (good ? "#253a32" : "#402d2f") : "#ffffff08",
                     }}
                   >
-                    <b style={{ fontSize: 11, opacity: 0.8 }}>{i ? "B" : "A"}</b>
+                    <b style={{ fontSize: 12, opacity: 0.8 }}>{i ? "B" : "A"}</b>
                     <span
                       dir="auto"
                       style={{
                         minWidth: 0,
-                        fontWeight: score ? 700 : 400,
+                        fontWeight: score ? 600 : 400,
                         fontVariantNumeric: "tabular-nums",
                       }}
                     >
@@ -1099,22 +1066,9 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
   const head = (
     <PanelSection>
       <PanelSectionRow>
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            alignItems: "center",
-            padding: "4px 0 6px",
-            overflowWrap: "anywhere",
-          }}
-        >
-          <strong dir="auto" style={{ fontSize: 21, flex: "1 1 116px" }}>
-            {s.game || l.start}
-          </strong>
-          <span style={{ fontSize: 12, color: "#bfcede" }}>
-            {l.deck} {badge(s.model)}
-          </span>
+        <div className="dt-game">
+          <strong dir="auto">{s.game || l.start}</strong>
+          <span>{l.deck} {badge(s.model)}</span>
         </div>
       </PanelSectionRow>
       {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
@@ -1124,14 +1078,14 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
     if (!settings) panelLookup();
   }, [s.id, settings]);
   if (settings) return settingsPanel(s, goBack);
-  const footer = <PanelSection>{action("⚙ " + l.settings, () => configure(true))}</PanelSection>;
+  const footer = <PanelSection>{action(l.settings, () => configure(true))}</PanelSection>;
   if (!s.id)
     return (
       <>
         {head}
         <PanelSection>
           <PanelSectionRow>
-            <p style={{ fontSize: 14, color: "#b9c9d8" }}>
+            <p style={{ fontSize: 14, color: "var(--dt-secondary)" }}>
               {l.search} · {t(searchNames[s.search])}
             </p>
           </PanelSectionRow>
@@ -1148,7 +1102,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
           <PanelSectionRow>
             <div style={{ fontSize: 14, lineHeight: 1.5 }}>
               {l.unplug}
-              <p style={{ color: "#84e1c2" }}>
+              <p style={{ color: "var(--dt-good)" }}>
                 {l.power} · {t(reading) || "—"}
               </p>
             </div>
@@ -1277,17 +1231,17 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
-                      gap: 6,
+                      gap: 8,
                       flexWrap: "wrap",
                       padding: "8px 0",
                       fontSize: 14,
                       lineHeight: 1.45,
-                      borderBottom: "1px solid #ffffff22",
+                      borderBottom: "1px solid var(--dt-line)",
                       overflowWrap: "anywhere",
                     }}
                   >
                     {k !== "Графика" && (
-                      <span style={{ color: "#b9c9d8" }}>{k === "TDP" ? l.tdp : t(k)}</span>
+                      <span style={{ color: "var(--dt-secondary)" }}>{k === "TDP" ? l.tdp : t(k)}</span>
                     )}
                     <strong
                       dir="auto"
@@ -1358,7 +1312,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
           {expanded === "tips" && recommend(items, s.model).map((r,i) => r &&
             action(<div style={{ whiteSpace: "normal", lineHeight: 1.4 }}>
                 <strong>{[l.highest, l.balanced, l.longest][i]}</strong>
-                <div style={{ fontSize: 13 }}>
+                <div style={{ fontSize: 14 }}>
                   {[r.model, r.fps > 0 && (r.fpsLabel || r.fps + " FPS"), r.minutes > 0 && t(r.battery)].filter(Boolean).join(" · ")}
                 </div>
               </div>,

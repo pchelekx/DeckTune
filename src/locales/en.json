@@ -53,6 +53,7 @@
   "unplug": "Unplug the charger first.",
   "login": "Sign in",
   "source": "Open source page",
+  "inReport": "Playtime",
   "battery": "Battery",
   "tdp": "TDP limit",
   "power": "Power draw",

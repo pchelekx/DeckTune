@@ -53,6 +53,7 @@
   "unplug": "Desconecta primero el cargador.",
   "login": "Iniciar sesión",
   "source": "Abrir fuente",
+  "inReport": "Autonomía",
   "battery": "Batería",
   "tdp": "Límite de TDP",
   "power": "Consumo total",

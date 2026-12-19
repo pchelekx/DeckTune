@@ -53,6 +53,7 @@
   "unplug": "先に充電器を外してください。",
   "login": "ログイン",
   "source": "情報源を開く",
+  "inReport": "駆動時間",
   "battery": "駆動時間",
   "tdp": "TDP 制限",
   "power": "全体の消費電力",
