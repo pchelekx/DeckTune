@@ -1,8 +1,10 @@
+import { tiny5 } from "./tiny5";
+import { accents, PixelDeck, PixelSwitch, pixelLabel } from "./Cozy";
 import { cacheBytes, clearCache, expires, fresh, loadCache, mergeRows, storeEntry } from "./cache";
 import { fpsChoice, confirmedMarker, matchMarker, type Marker, canUndo, clearHistory, undoGame } from "./performance";
 import { rankSetting, readPresets, recommend, reportKey, sortedReports, type Preset } from "./profiles";
 import { ApplyProfile, action } from "./ApplyProfile";
-import { remainingMinutes, durationLabel, type Battery } from "./battery";
+import { chargeCells, clockDuration, durationMinutes, durationRange, remainingMinutes, durationLabel, type Battery } from "./battery";
 import pkg from "../package.json";
 import { checkUpdates, releases } from "./updates";
 import { catalog } from "./locales";
@@ -17,7 +19,9 @@ import {
 } from "./language";
 import { reportForm } from "./verified";
 import {
+  ButtonItem,
   DialogButton,
+  ToggleField,
   DropdownItem,
   Focusable,
   PanelSection,
@@ -66,6 +70,9 @@ type State = Results & {
   busy: boolean;
   mode: number;
   model: string;
+  theme: "classic" | "cozy";
+  accent: number;
+  illustration: boolean;
   choice: Choice;
   detected: Lang;
   notify: boolean;
@@ -100,6 +107,9 @@ let state: State = {
   relay: relayAllowed,
   checked: false,
   enabled: sourceNames.filter((name) => readSetting(name) !== "off"),
+  accent: readIndex("accent", accents.length - 1, 0),
+  illustration: readSetting("illustration") !== "off",
+  theme: readSetting("theme") === "cozy" ? "cozy" : "classic",
   choice: readChoice(),
   detected: fallback(),
   notify: readSetting("notify") !== "off",
@@ -363,8 +373,17 @@ async function checkRelease(automatic = false) {
 function updatePanel(s: State) {
   const tag = s.release?.startsWith("v") ? s.release : "";
   const l = L();
+  const Switch = s.theme === "cozy" ? PixelSwitch : ToggleField;
+  const alertLabel = l.notifications + " · " + l.launch;
+  const toggleAlerts = () => {
+    save("updateAlerts", s.alerts ? "off" : "on");
+    update({ alerts: !s.alerts });
+    scheduleRelease(s.id);
+  };
   return (
-    <PanelSection title={l.updates + " · " + installedTag}>
+    <PanelSection>
+      {sectionLabel("refresh", l.updates)}
+      <PanelSectionRow><small>{installedTag}</small></PanelSectionRow>
       <PanelSectionRow>
         <div style={{ fontSize: 14, lineHeight: 1.5 }}>
           {l.github}
@@ -381,11 +400,9 @@ function updatePanel(s: State) {
           )}
         </div>
       </PanelSectionRow>
-      {action(l.notifications + " · " + l.launch + " · " + (s.alerts ? l.on : l.off), () => {
-        save("updateAlerts", s.alerts ? "off" : "on");
-        update({ alerts: !s.alerts });
-        scheduleRelease(s.id);
-      })}
+      <PanelSectionRow>
+        <Switch label={alertLabel} checked={s.alerts} onChange={toggleAlerts} />
+      </PanelSectionRow>
       {!s.downloading && s.release !== "pending" && action(l.check, () => void checkRelease())}
       {tag && !s.downloading && !s.file && action(l.zip + " ↓", () => void downloadZip(tag))}
       {s.downloading && <PanelSectionRow>{l.loading}</PanelSectionRow>}
@@ -417,12 +434,13 @@ function updatePanel(s: State) {
     </PanelSection>
   );
 }
-function sortMenu(label: string, selected: number, choose: (index: number) => void) {
+function sortMenu(label: string, selected: number, choose: (index: number) => void, compact = false) {
   return (
     <PanelSectionRow>
       <DropdownItem
         layout="below"
-        label={label}
+        label={compact ? undefined : label}
+        renderButtonValue={compact ? () => pixelLabel("sort", t(sorts[selected])) : undefined}
         menuLabel={label}
         selectedOption={selected}
         rgOptions={sorts.map((key, data) => ({ data, label: t(key) }))}
@@ -431,12 +449,91 @@ function sortMenu(label: string, selected: number, choose: (index: number) => vo
     </PanelSectionRow>
   );
 }
-function settingsPanel(s: State, back: () => void) {
+function sectionLabel(icon: Parameters<typeof pixelLabel>[0], text: string) {
+  return (
+    <PanelSectionRow>
+      <div className="dt-section">{state.theme === "cozy" ? pixelLabel(icon, text) : text}</div>
+    </PanelSectionRow>
+  );
+}
+
+function recipientsList(s: State) {
+  return s.enabled.length && s.relay && s.mode !== 2 ? [...s.enabled, "Jina"] : s.enabled;
+}
+function recipients(s: State) {
+  const names = recipientsList(s);
+  return (
+    <PanelSectionRow>
+      <div className="dt-notice">
+        {names.length ? L().recipients : L().enable}
+        {names.map(name => <div key={name}>{name}</div>)}
+      </div>
+    </PanelSectionRow>
+  );
+}
+
+function gameHeading(s: State) {
+  const l = L();
+  const illustrated = s.theme === "cozy" && s.illustration;
+  return (
+    <div className="dt-game" data-illustrated={illustrated}>
+      {illustrated && <PixelDeck />}
+      <strong dir="auto">{s.game || l.start}</strong>
+      <span>{l.deck} {badge(s.model)}</span>
+    </div>
+  );
+}
+
+function cozySettings(s: State) {
   const l = L();
   return (
     <>
-      <PanelSection title={l.settings}>
+      <PanelSectionRow>
+        <DropdownItem
+          label={l.accent}
+          menuLabel={l.accent}
+          layout="below"
+          selectedOption={s.accent}
+          rgOptions={accents.map(([key, color], data) => ({
+            data,
+            label: <span><span aria-hidden="true" style={{ color }}>■ </span>{l[key]}</span>,
+          }))}
+          onChange={({ data }) => {
+            save("accent", String(data));
+            update({ accent: data });
+          }}
+        />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <PixelSwitch label={l.illustration} checked={s.illustration} onChange={illustration => {
+          save("illustration", illustration ? "on" : "off");
+          update({ illustration });
+        }} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <div className="dt-preview">
+          <div className="dt-section">{l.preview}</div>
+          {gameHeading(s)}
+          {s.charge && (
+            <>
+              <div className="dt-charge-line"><span>{l.battery}</span><bdi>{s.charge.percent}%</bdi></div>
+              <CozyCharge percent={s.charge.percent} color={chargeColor(s.charge.percent, s.accent)} />
+            </>
+          )}
+        </div>
+      </PanelSectionRow>
+    </>
+  );
+}
+
+function settingsPanel(s: State, back: () => void) {
+  const Switch = s.theme === "cozy" ? PixelSwitch : ToggleField;
+  const l = L();
+  return (
+    <>
+      <PanelSection>
         {action("‹ " + l.back, back)}
+        {sectionLabel("settings", l.appearanceSection)}
         <PanelSectionRow>
           <DropdownItem
             label={l.language}
@@ -454,48 +551,71 @@ function settingsPanel(s: State, back: () => void) {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <div style={{ fontSize: 14, lineHeight: 1.45 }}>
-            <strong>
-              {l.launch} · {l.search} + {l.notifications}
-            </strong>
-            <p>
-              {s.enabled.length
-                ? l.recipients + " · " + s.enabled.join(", ") + (s.mode !== 2 ? " · Jina" : "")
-                : l.enable}
-            </p>
-          </div>
+          <DropdownItem
+            label={l.appearance}
+            menuLabel={l.appearance}
+            layout="below"
+            selectedOption={s.theme}
+            rgOptions={[
+              { data: "classic", label: l.classic },
+              { data: "cozy", label: "Cozy" },
+            ]}
+            onChange={({ data }) => {
+              save("theme", data);
+              update({ theme: data });
+            }}
+          />
         </PanelSectionRow>
-        {s.enabled.length > 0 &&
-          action(l.notifications + " · " + (s.search === "launch" && s.notify ? l.on : l.off), () => {
-            if (s.search === "launch" && s.notify) {
-              save("notify", "off");
-              update({ notify: false });
-              const previous = readSetting("beforeAlerts");
-              if (previous === "panel" || previous === "manual") {
-                resetSearch();
-                save("search", previous);
-                update({ search: previous });
-                save("beforeAlerts", "");
-              }
-              return;
-            }
-            if (s.search !== "launch") {
-              save("beforeAlerts", s.search);
-              save("search", "launch");
-            }
-            save("notify", "on");
-            update({ notify: true, search: "launch" });
-            if (s.id) void lookup(s.id, s.game);
-          })}
+        {s.theme === "cozy" && cozySettings(s)}
+        {sectionLabel("search", l.reportSearch)}
+        {recipients(s)}
+        {s.enabled.length > 0 && (
+          <PanelSectionRow>
+            <Switch
+              label={l.notifications + " · " + l.launch}
+              checked={s.search === "launch" && s.notify}
+              onChange={() => {
+                if (s.search === "launch" && s.notify) {
+                  save("notify", "off");
+                  update({ notify: false });
+                  const previous = readSetting("beforeAlerts");
+                  if (previous === "panel" || previous === "manual") {
+                    resetSearch();
+                    save("search", previous);
+                    update({ search: previous });
+                    save("beforeAlerts", "");
+                  }
+                  return;
+                }
+                if (s.search !== "launch") {
+                  save("beforeAlerts", s.search);
+                  save("search", "launch");
+                }
+                save("notify", "on");
+                update({ notify: true, search: "launch" });
+                if (s.id) void lookup(s.id, s.game);
+              }}
+            />
+          </PanelSectionRow>
+        )}
         {sortMenu(l.defaultSort, s.initialSort, (initialSort) => {
           save("sort", String(initialSort));
           update({ initialSort });
         })}
+        {action(l.search + " · " + t(searchNames[s.search]), () => {
+          const search = nextSearch[s.search];
+          save("beforeAlerts", "");
+          resetSearch();
+          save("search", search);
+          update({ search });
+          if (search === "launch" && s.id) void lookup(s.id, s.game);
+        })}
         {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
       </PanelSection>
-      {updatePanel(s)}
       {networkPanel(s)}
-      <PanelSection title={l.cache + " · ≈ " + Math.ceil(cacheBytes()/1024) + " KiB"}>
+      <PanelSection>
+        {sectionLabel("sources", l.cache)}
+        <PanelSectionRow><small>≈ {Math.ceil(cacheBytes()/1024)} KiB</small></PanelSectionRow>
         {action(l.clearCache, () => {
           resetSearch();
           const ok = clearCache();
@@ -503,49 +623,42 @@ function settingsPanel(s: State, back: () => void) {
         })}
         {s.cacheFailed && <PanelSectionRow>{l.error}</PanelSectionRow>}
       </PanelSection>
+      {updatePanel(s)}
     </>
   );
 }
 function networkPanel(s: State) {
+  const Switch = s.theme === "cozy" ? PixelSwitch : ToggleField;
   const l = L();
   return (
-    <PanelSection title={l.network + (s.id ? " · ID " + s.id : "")}>
-      {action(l.search + " · " + t(searchNames[s.search]), () => {
-        const search = nextSearch[s.search];
-        save("beforeAlerts", "");
-        resetSearch();
-        save("search", search);
-        update({ search });
-        if (search === "launch" && s.id) void lookup(s.id, s.game);
-      })}
-      <PanelSectionRow>
-        <p style={{ fontSize: 14 }}>
-          {l.recipients} · {s.enabled.join(", ") || "—"}
-          {s.mode !== 2 && s.enabled.length > 0 ? " · Jina" : ""}
-        </p>
-      </PanelSectionRow>
-      {sourceNames.map((name) =>
-        action(
-          name + " · " + (s.enabled.includes(name) ? l.on : l.off),
-          () => {
+    <PanelSection>
+      {sectionLabel("sources", l.sources)}
+      {sourceNames.map((name) => (
+        <PanelSectionRow key={name}>
+          <Switch label={name} checked={s.enabled.includes(name)} onChange={() => {
             const wasEnabled = s.enabled.includes(name);
             resetSearch();
             save(name, wasEnabled ? "off" : "on");
             update({ enabled: wasEnabled ? s.enabled.filter((n) => n !== name) : [...s.enabled, name] });
-          },
-          name,
-        ),
-      )}
+          }} />
+        </PanelSectionRow>
+      ))}
+      {sectionLabel("privacy", l.privacy)}
       <PanelSectionRow>
-        <p style={{ fontSize: 14 }}>Jina · IP + App ID</p>
+        <div className="dt-notice">
+          {s.id && <div>App ID <bdi>{s.id}</bdi></div>}
+          Jina · IP + App ID
+        </div>
       </PanelSectionRow>
-      {action(s.relay ? l.disable : l.allow, () => {
-        resetSearch();
-        save("relayConsent", s.relay ? "no" : "yes");
-        const mode = s.relay ? 2 : 0;
-        save("mode", String(mode));
-        update({ relay: !s.relay, mode });
-      })}
+      <PanelSectionRow>
+        <Switch label={l.allow} checked={s.relay} onChange={() => {
+          resetSearch();
+          save("relayConsent", s.relay ? "no" : "yes");
+          const mode = s.relay ? 2 : 0;
+          save("mode", String(mode));
+          update({ relay: !s.relay, mode });
+        }} />
+      </PanelSectionRow>
       {s.relay &&
         action(l.connection + " · " + t(modes[s.mode]), () => {
           const mode = (s.mode + 1) % modes.length;
@@ -592,33 +705,98 @@ function Mark() {
     </svg>
   );
 }
-function metric(label: string, value: string) {
+function chargeColor(percent: number, accent?: number) {
+  if (percent <= 10) return "var(--dt-low)";
+  if (percent <= 25) return "var(--dt-warn)";
+  return accent === undefined ? "var(--dt-ink)" : accents[accent][1];
+}
+
+function CozyCharge({ percent, color }: { percent: number; color: string }) {
+  const [ref] = useState<{ current: HTMLCanvasElement | null }>({ current: null });
+  useEffect(() => {
+    const canvas = ref.current;
+    const win = canvas?.ownerDocument.defaultView;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !win || !ctx) return;
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.round(rect.width * win.devicePixelRatio);
+      const height = Math.round(rect.height * win.devicePixelRatio);
+      const cells = chargeCells(width, percent);
+      if (!cells.length || !height) return;
+      canvas.width = width;
+      canvas.height = height;
+      const style = win.getComputedStyle(canvas);
+      if (style.direction === "rtl") {
+        ctx.translate(width, 0);
+        ctx.scale(-1, 1);
+      }
+      const inset = cells[0].x;
+      const last = cells[cells.length - 1];
+      ctx.beginPath();
+      ctx.roundRect(inset, 0, last.x + last.size - inset, height, 4);
+      ctx.clip();
+      for (const { x, size, fill } of cells) {
+        ctx.fillStyle = "#ffffff24";
+        ctx.fillRect(x, 0, size, height);
+        ctx.fillStyle = style.color;
+        ctx.fillRect(x, 0, fill, height);
+      }
+    };
+    const observer = new win.ResizeObserver(draw);
+    observer.observe(canvas);
+    draw();
+    return () => observer.disconnect();
+  }, [percent, color]);
+  return <canvas aria-hidden="true" ref={ref} className="dt-cells" style={{ color }} />;
+}
+
+function metric(label: string, value: string, compact = value) {
   return (
     <div className="dt-metric">
       <span>{label}</span>
-      <bdi data-long={value.length > 8}>{value}</bdi>
+      <bdi data-long={compact.length > 8} aria-label={compact !== value ? value : undefined}>{compact}</bdi>
     </div>
   );
 }
 
+function clockLabel(minutes: number[]) {
+  return minutes.map(clockDuration).join("–") + " " + L().hoursShort;
+}
+function reportTime(r: Report) {
+  if (state.theme === "cozy") {
+    const minutes = r.minutes || durationMinutes(r.battery);
+    if (minutes > 0) return clockLabel([minutes]);
+  }
+  const range = durationRange(r.battery);
+  return range ? clockLabel(range) : t(r.battery);
+}
 function remaining(r: Report) {
+  const cozy = state.theme === "cozy";
   const n = remainingMinutes(r, state.charge, state.model);
-  return n == null ? "" : t(durationLabel(n));
+  if (n != null) return cozy ? clockLabel([n]) : t(durationLabel(n));
+  const range = state.charge && durationRange(r.battery, state.charge.percent);
+  return range ? (cozy ? "" : "≈ ") + clockLabel(range) : "";
+}
+function shortAuthor(r: Report, author: string) {
+  return r.source === "Deck Verified Games" ? author.split(" · ")[0] : author;
 }
 function card(r: Report, full = false) {
   const key = reportKey(r);
   const isActive = state.active === key;
   const time = remaining(r);
   const fps = r.fpsLabel?.replace(/ *fps$/i, "") || String(r.fps || "—");
-  const battery = (t(r.battery) || "—").replace(/ (00 мин|00 min)$/, "");
+  const battery = (reportTime(r) || "—").replace(/ (00 мин|00 min)$/, "");
   const percent = state.charge?.percent;
   const author = r.title === "Рекомендации редакции" ? "SteamDeckHQ" : r.title;
+  const tdp = power(r.tdp);
+  const byline = full ? author : shortAuthor(r, author);
   const favorite = state.favorites.includes(key);
   return (
     <div className="dt-card" data-active={isActive} data-full={full}>
       <div className="dt-byline">
         {badge(r.model)}
-        <bdi className="dt-author">{author || r.source}</bdi>
+        <bdi className="dt-author">{byline || r.source}</bdi>
         {favorite && <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-label={L().favorites}>
           <path d="m12 2 3 6.4 7 1-5 5 .9 7-5.9-3.3-6.1 3.3 1.1-7-5-5 7-1Z"/>
         </svg>}
@@ -627,19 +805,20 @@ function card(r: Report, full = false) {
       {isActive && <div className="dt-active">{L().active}</div>}
       <div className="dt-values">
         {metric("FPS", fps)}
-        {metric("TDP", power(r.tdp))}
+        {metric("TDP", tdp, !full && tdp === L().unlimited ? "∞" : tdp)}
         {metric(L().inReport, battery)}
       </div>
       {percent !== undefined && time && (
         <div className="dt-charge">
           <div className="dt-charge-line">
             <span>{L().battery} <bdi dir="ltr">{percent}%</bdi></span>
-            <bdi>{time}</bdi>
+            <bdi title={L().estimate}>{time}</bdi>
           </div>
-          <div className="dt-track" aria-hidden="true">
-            <div className="dt-fill" style={{width: percent + "%", backgroundColor:
-              percent <= 10 ? "var(--dt-low)" : percent <= 25 ? "var(--dt-warn)" : "var(--dt-ink)"}} />
-          </div>
+          {state.theme === "cozy" ? <CozyCharge percent={percent} color={chargeColor(percent, state.accent)} /> : (
+            <div className="dt-track" aria-hidden="true">
+              <div className="dt-fill" style={{ width: percent + "%", backgroundColor: chargeColor(percent) }} />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -661,6 +840,14 @@ function DeckTitle() {
   );
 }
 // Scoped to DeckTune so other Decky panels keep their own controls.
+// Decky mounts the plugin title outside the panel. Load these rules only in Cozy.
+const cozyFont = tiny5 + `
+  .decktune-title, .decktune-ui[data-theme=cozy], .decktune-ui[data-theme=cozy] * {
+    font-family:DeckTuneTiny5,"Motiva Sans",sans-serif !important;
+    font-weight:400 !important;
+    font-synthesis:none;
+  }
+`;
 const panelCss = `
   .decktune-ui {
     --dt-text:#f2f5f7; --dt-secondary:#c7cfd5; --dt-muted:#adb8c1; --dt-line:#ffffff17;
@@ -670,22 +857,112 @@ const panelCss = `
     padding-top:var(--dt-gap,56px); box-sizing:border-box; font-variant-numeric:tabular-nums;
     line-height:1.4; font-size:14px; letter-spacing:0;
   }
+  .decktune-ui[data-theme=cozy] {
+    --dt-text:#fff3df; --dt-secondary:#ded6cc; --dt-muted:#c6bfb8;
+    --dt-surface:#232225; --dt-raised:#302e32; --dt-ink:#b6baff;
+    --dt-good:#a4deb9; --dt-line:#fff3df20; background:#171618;
+  }
+  .decktune-ui .dt-notice {font-size:14px;line-height:1.45;color:var(--dt-secondary);overflow-wrap:anywhere}
+  .decktune-ui .dt-notice>div {color:var(--dt-text)}
+  .decktune-ui .dt-section {font-size:16px;line-height:1.25;margin:12px 0 4px;overflow-wrap:anywhere}
+  .decktune-ui[data-theme=cozy] .dt-notice {font-size:16px}
+  .decktune-ui[data-theme=cozy] .dt-author {font-size:16px}
+  .decktune-ui[data-theme=cozy] .dt-site {color:var(--dt-muted);font-size:13px}
+  .decktune-ui[data-theme=cozy] .dt-charge {margin-top:8px}
+  .decktune-ui[data-theme=cozy] .dt-charge-line>bdi {font-size:18px}
+  .decktune-ui[data-theme=cozy] .dt-values {margin-top:8px}
+  .decktune-ui[data-theme=cozy] .dt-card[data-full=true] .dt-byline {flex-wrap:wrap}
+  .decktune-ui[data-theme=cozy] .dt-card[data-full=true] .dt-site {flex-basis:100%;max-width:none}
+  .decktune-ui[data-theme=cozy] .dt-setting strong {color:var(--dt-text);font-size:16px}
+  .decktune-ui[data-theme=cozy] .dt-setting:focus-within {background:var(--dt-surface)}
+  .decktune-ui[data-theme=cozy] .dt-unavailable {border-inline-start:2px solid var(--dt-line);padding-inline-start:8px}
+  .decktune-ui[data-theme=cozy] .dt-unavailable small {display:block;line-height:1.35}
+  .decktune-ui[data-theme=cozy] [data-result] {box-shadow:inset 0 0 0 1px var(--dt-line)}
+
+  .decktune-ui[data-theme=cozy] :is(.dt-game>span,.dt-byline,.dt-model,.dt-active,.dt-metric span,.dt-charge-line,small) {font-size:14px}
+  .decktune-ui[data-theme=cozy] .dt-section {font-size:20px;color:var(--dt-ink)}
+  .decktune-ui[data-theme=cozy] .dt-game strong {font-size:22px}
+  .decktune-ui[data-theme=cozy] .dt-metric bdi[data-long=false] {font-size:20px}
+  .decktune-ui[data-theme=cozy] .dt-game {
+    display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px 12px;padding:4px 0;
+  }
+  .decktune-ui[data-theme=cozy] .dt-game[data-illustrated=false] {grid-template-columns:minmax(0,1fr)}
+  .decktune-ui .dt-preview {width:100%;padding:12px;box-sizing:border-box;background:var(--dt-surface);border-radius:8px}
+  .decktune-ui .dt-preview .dt-section {margin:0 0 4px}
+  .decktune-ui[data-theme=cozy] .dt-preview .dt-game[data-illustrated=true] {grid-template-columns:42% minmax(0,1fr)}
+  .decktune-ui .dt-preview .dt-game>svg {width:100%;height:auto}
+  .decktune-ui[data-theme=cozy] .dt-game>svg {grid-row:1 / 3}
+  .decktune-ui .dt-pixel-label {display:inline-flex;align-items:center;gap:8px;max-width:100%;vertical-align:middle}
+  .decktune-ui .dt-pixel-label svg {flex:none}
+  .decktune-ui .dt-pixel-label span {white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+  .decktune-ui[data-theme=cozy] .dt-card {border-radius:8px}
+  .decktune-ui[data-theme=cozy] .dt-metric:last-child bdi[data-long=true] {font-size:15px}
+  .decktune-ui[data-theme=cozy] .dt-metric + .dt-metric {
+    border-inline-start:1px solid var(--dt-line); padding-inline-start:8px;
+  }
+  .decktune-ui[data-theme=cozy] .dt-active {color:var(--dt-text)}
+  .decktune-ui[data-theme=cozy] .dt-active:before {
+    width:12px; height:10px; border-radius:0; background:#ff6268;
+    clip-path:polygon(0 20%,16% 20%,16% 0,40% 0,40% 20%,60% 20%,60% 0,84% 0,84% 20%,100% 20%,100% 50%,84% 50%,84% 70%,67% 70%,67% 85%,58% 85%,58% 100%,42% 100%,42% 85%,33% 85%,33% 70%,16% 70%,16% 50%,0 50%);
+  }
+  .decktune-ui .dt-cells {display:block;width:100%;height:8px;margin-top:4px;image-rendering:pixelated}
+  .decktune-ui[data-theme=cozy] .dt-model:is([data-model=LCD],[data-model=OLED]) {
+    padding:2px 6px; border-radius:4px; background:#ffa34720; color:#ffb369;
+  }
+  .decktune-ui[data-theme=cozy] .dt-model[data-model=LCD] {color:#90bdff;background:#589fff25}
+  .decktune-ui[data-theme=cozy] button:not(.dt-report,.dt-switch) {border-radius:8px}
+  .decktune-ui[data-theme=cozy] button:not(.dt-report,.dt-switch):is(.gpfocus,:focus-visible) {
+    background:var(--dt-text); color:#201e22; outline-color:var(--dt-text);
+  }
+  .decktune-ui[data-theme=cozy] .dt-report:is(:focus,:focus-visible,.gpfocus,:focus-within) .dt-card {
+    box-shadow:inset 0 0 0 2px var(--dt-text);
+  }
   .decktune-ui:lang(ar) {line-height:1.65}
   .decktune-ui:lang(ja),.decktune-ui:lang(zh) {line-break:strict}
   .decktune-ui:lang(ko) {word-break:keep-all}
   .decktune-ui :is(b,strong) {font-weight:600}
   .decktune-ui button {white-space:normal;overflow-wrap:anywhere;height:auto;border-radius:8px}
-  .decktune-ui button:not(.dt-report) {min-height:36px;font-weight:500;line-height:1.4}
+  .decktune-ui button:not(.dt-report,.dt-switch) {min-height:36px;font-weight:500;line-height:1.4}
   .decktune-ui p {margin-block:4px 8px;line-height:1.45}
-  .decktune-ui button:not(.dt-report):is(.gpfocus,:focus-visible) {
+  .decktune-ui button:not(.dt-report,.dt-switch):is(.gpfocus,:focus-visible) {
     outline:2px solid var(--dt-ink);outline-offset:2px;
   }
   .decktune-ui .dt-game:lang(ar) strong {line-height:1.65}
   .decktune-ui :is(button,[tabindex]) {scroll-margin-top:64px}
+  .decktune-ui .dt-switch {
+    display:block!important;width:100%!important;min-width:0!important;height:auto!important;
+    padding:0!important;margin:0!important;border:none!important;border-radius:0!important;
+    background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+    color:var(--dt-text)!important;font-size:16px;line-height:1.3;
+  }
+  .decktune-ui .dt-switch-row {
+    display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;
+    min-height:40px;padding:8px;text-align:start;white-space:normal;overflow-wrap:anywhere;
+  }
+  .decktune-ui .dt-switch:is(.gpfocus,:focus) {outline:none!important}
+  .decktune-ui .dt-switch:is(.gpfocus,:focus-visible,:focus) .dt-switch-row {
+    background:var(--dt-raised);box-shadow:inset 0 0 0 2px var(--dt-text);
+    clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),0 calc(100% - 2px),0 2px,4px 2px);
+  }
+  .decktune-ui .dt-switch:disabled {opacity:.55}
+  .decktune-ui .dt-slider {
+    display:block;flex:0 0 44px;height:20px;background:#595861;
+    clip-path:polygon(4px 0,40px 0,40px 2px,42px 2px,42px 4px,44px 4px,44px 16px,42px 16px,42px 18px,40px 18px,40px 20px,4px 20px,4px 18px,2px 18px,2px 16px,0 16px,0 4px,2px 4px,2px 2px,4px 2px);
+  }
+  .decktune-ui .dt-slider::before {
+    content:"";display:block;width:14px;height:14px;margin:3px;background:var(--dt-text);
+    clip-path:polygon(2px 0,12px 0,12px 2px,14px 2px,14px 12px,12px 12px,12px 14px,2px 14px,2px 12px,0 12px,0 2px,2px 2px);
+  }
+  .decktune-ui .dt-slider[data-on=true] {background:var(--dt-ink)}
+  .decktune-ui .dt-slider[data-on=true]::before {background:#171618;transform:translateX(24px)}
+  .decktune-ui[dir=rtl] .dt-slider[data-on=true]::before {transform:translateX(-24px)}
+  @media (prefers-reduced-motion:no-preference) {
+    .decktune-ui .dt-slider::before {transition:transform 100ms ease-out}
+  }
   .decktune-ui .dt-report {
     display:block!important;box-sizing:border-box;width:100%!important;
     height:auto!important;min-height:0!important;min-width:0!important;
-    padding:0!important;margin:4px 0!important;border:0!important;
+    padding:0!important;margin:8px 0!important;border:0!important;
     border-radius:12px!important;background:transparent!important;
     box-shadow:none!important;text-shadow:none!important;
   }
@@ -704,8 +981,8 @@ const panelCss = `
   .decktune-ui .dt-model[data-model=LCD] {color:var(--dt-ink)}
   .decktune-ui .dt-model[data-model=""] {max-width:48%}
   .decktune-ui .dt-author {flex:1;min-width:0;font-size:14px;color:var(--dt-text);font-weight:500}
-  .decktune-ui .dt-site {max-width:44%;color:var(--dt-muted)}
-  .decktune-ui .dt-card[data-full=false] :is(.dt-author,.dt-site) {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .decktune-ui .dt-site {max-width:56%;color:var(--dt-muted)}
+  .decktune-ui .dt-card[data-full=false] .dt-author {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .decktune-ui .dt-active {margin-top:4px;font-size:12px;color:var(--dt-good);font-weight:500}
   .decktune-ui .dt-active:before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-inline-end:6px;vertical-align:2px}
   .decktune-ui .dt-values {display:grid;grid-template-columns:minmax(0,0.7fr) minmax(0,0.95fr) minmax(0,1.35fr);gap:8px;margin-top:12px}
@@ -759,7 +1036,8 @@ function positionPanel(root: HTMLDivElement | null) {
     // Measure the resting position even when Steam has already scrolled down.
     const gap = Math.min(rect.height + 8, Math.max(8, overlap - (viewport?.scrollTop ?? 0) + 8));
     root.style.setProperty("--dt-gap", gap + "px");
-    root.style.clipPath = overlap > 0 ? "inset(" + overlap + "px 0 0)" : "";
+    // Decky fades the bottom of the sticky title beyond its text box.
+    root.style.clipPath = "inset(" + Math.max(0, Math.ceil(overlap + 8)) + "px 0 0)";
   };
   const schedule = () => {
     if (!frame) frame = win.requestAnimationFrame(measure);
@@ -823,8 +1101,9 @@ function Content() {
     };
   }, []);
   return (
-    <div dir={lang() === "ar" ? "rtl" : "ltr"} lang={lang()} className="decktune-ui" ref={panel}>
-      <style>{panelCss}</style>
+    <div dir={lang() === "ar" ? "rtl" : "ltr"} lang={lang()} className="decktune-ui" data-theme={s.theme} ref={panel}
+      style={s.theme === "cozy" ? { "--dt-ink": accents[s.accent][1] } as React.CSSProperties : undefined}>
+      <style>{s.theme === "cozy" ? cozyFont + panelCss : panelCss}</style>
       <Game key={s.id} s={s} panel={panel} />
     </div>
   );
@@ -839,6 +1118,8 @@ function formatSetting(key: string, v: Report["details"][string]) {
 }
 function compareReports(a: Report, b: Report, only: boolean, toggle: () => void, back: () => void) {
   const l = L();
+  const cozy = state.theme === "cozy";
+  const Switch = cozy ? PixelSwitch : ToggleField;
   // Actual frame rates, frame caps and target ranges describe different things.
   const metrics = (r: Report): Report["details"] => {
     const rest = { ...r.details };
@@ -852,7 +1133,7 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
     const raw = String(watts ?? "").trim();
     return {
       fps,
-      battery: t(r.battery),
+      battery: reportTime(r),
       remaining: remaining(r),
       watts: raw.replace(/(\d)\s*(W|Вт)$/i, "$1"),
       TDP: power(r.tdp),
@@ -891,23 +1172,26 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
     overflowWrap: "anywhere" as const,
   };
   return (
-    <PanelSection title={l.compare}>
+    <PanelSection title={cozy ? undefined : l.compare}>
+      {cozy && sectionLabel("compare", l.compare)}
       {action("‹ " + l.back, back)}
       <PanelSectionRow>
-        <div style={{ ...grid, fontSize: 12 }}>
+        <div style={{ ...grid, fontSize: cozy ? 15 : 12 }}>
           {[a, b].map((r, i) => (
             <div key={i} style={{ padding: 8, borderRadius: 8, background: "var(--dt-surface)" }}>
               <b>{i ? "B" : "A"} </b>
               {badge(r.model)}
               <div dir="auto" style={{ marginTop: 4 }}>
-                {t(r.title)}
+                {cozy ? shortAuthor(r, t(r.title)) : t(r.title)}
               </div>
               <div style={{ color: "var(--dt-muted)" }}>{r.source}</div>
             </div>
           ))}
         </div>
       </PanelSectionRow>
-      {action(l.diffOnly + " · " + (only ? l.on : l.off), toggle)}
+      <PanelSectionRow>
+        <Switch label={l.diffOnly} checked={only} onChange={toggle} />
+      </PanelSectionRow>
       {fields.some((f) => f.rank !== 0) && (
         <PanelSectionRow>
           <div
@@ -932,11 +1216,11 @@ function compareReports(a: Report, b: Report, only: boolean, toggle: () => void,
             tabIndex={0}
             style={{ padding: "8px 0", borderBottom: "1px solid var(--dt-line)", lineHeight: 1.4 }}
           >
-            <div style={{ fontSize: 12, color: "var(--dt-secondary)" }}>
+            <div style={{ fontSize: cozy ? 15 : 12, color: "var(--dt-secondary)" }}>
               {changed && !rank ? "≠ " : ""}
               {names[key] || t(key)}
             </div>
-            <div style={{ ...grid, marginTop: 4, fontSize: 14, whiteSpace: "pre-wrap" }}>
+            <div style={{ ...grid, marginTop: 4, fontSize: cozy ? 16 : 14, whiteSpace: "pre-wrap" }}>
               {[x, y].map((value, i) => {
                 const score = i ? -rank : rank;
                 const good = score > 0;
@@ -1004,6 +1288,8 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
   const [favoritesOnly, filterFavorites] = useState(false);
   const [undo, setUndo] = useState("");
   const [applying, setApplying] = useState(false);
+  // Keep the draft while the comparison picker replaces the report screen.
+  const [draft, setDraft] = useState<Record<string, boolean>>({});
   const screen = settings
     ? "settings"
     : !s.id
@@ -1065,6 +1351,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
     else if (applying) setApplying(false);
     else if (selected) {
       select(undefined);
+      setDraft({});
       setUndo("");
     } else if (posting) post(false);
   };
@@ -1072,22 +1359,38 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
     sample()
       .then((v) => show(v || l.unplug))
       .catch(() => show(l.error));
-  const head = (
-    <PanelSection>
+  const cozy = s.theme === "cozy";
+  const Switch = cozy ? PixelSwitch : ToggleField;
+  const gameRows = (
+    <>
       <PanelSectionRow>
-        <div className="dt-game">
-          <strong dir="auto">{s.game || l.start}</strong>
-          <span>{l.deck} {badge(s.model)}</span>
-        </div>
+        {gameHeading(s)}
       </PanelSectionRow>
       {s.saveFailed && <PanelSectionRow>{l.save}</PanelSectionRow>}
-    </PanelSection>
+    </>
   );
+  const head = <PanelSection>{gameRows}</PanelSection>;
   useEffect(() => {
     if (!settings) panelLookup();
   }, [s.id, settings]);
-  if (settings) return settingsPanel(s, goBack);
-  const footer = <PanelSection>{action(l.settings, () => configure(true))}</PanelSection>;
+  // Decky 4 renders its back arrow as the sibling immediately before titleView.
+  // Handle only this plugin's arrow, and only while a child screen is open.
+  const nested = !!(settings || selected || posting);
+  const cancel = (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    goBack();
+  };
+  useEffect(() => {
+    if (!nested || !panel.current) return;
+    const title = panel.current.ownerDocument.querySelector(".decktune-title");
+    const arrow = title?.previousElementSibling;
+    if (!arrow?.matches("button, [role=button]")) return;
+    arrow.addEventListener("click", cancel, true);
+    return () => arrow.removeEventListener("click", cancel, true);
+  }, [screen, nested, panel]);
+  if (settings) return <Focusable onCancelButton={cancel}>{settingsPanel(s, goBack)}</Focusable>;
+  const footer = <PanelSection>{action(cozy ? pixelLabel("settings", l.settings) : l.settings, () => configure(true))}</PanelSection>;
   if (!s.id)
     return (
       <>
@@ -1104,7 +1407,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
     );
   if (posting)
     return (
-      <>
+      <Focusable onCancelButton={cancel}>
         {head}
         <PanelSection title={l.report}>
           {action("‹ " + l.profiles, goBack)}
@@ -1130,19 +1433,19 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
             open("https://sharedeck.games/apps/" + s.id + "/reports/new"),
           )}
         </PanelSection>
-      </>
+      </Focusable>
     );
   if (selected && second)
     return (
-      <>
+      <Focusable onCancelButton={cancel}>
         {head}
         {compareReports(selected, second, only, () => setOnly(!only), goBack)}
-      </>
+      </Focusable>
     );
   if (selected && picking) {
-    const choices = rows.filter((r) => r !== selected);
+    const choices = rows.filter((r) => reportKey(r) !== reportKey(selected));
     return (
-      <>
+      <Focusable onCancelButton={cancel}>
         {head}
         <PanelSection title={l.chooseSecond}>
           {action("‹ " + l.back, goBack)}
@@ -1151,7 +1454,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
             setSecond(r);
           })}
         </PanelSection>
-      </>
+      </Focusable>
     );
   }
   if (selected) {
@@ -1169,7 +1472,7 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
       ([, v]) => v != null && v !== "",
     );
     return (
-      <>
+      <Focusable onCancelButton={cancel}>
         {head}
         <PanelSection>
           {action("‹ " + (applying ? l.back : l.profiles), goBack)}
@@ -1184,6 +1487,16 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
               if (!state.saveFailed) goBack();
             }, String(i)))}
           <ApplyProfile
+            cozy={cozy}
+            selected={draft}
+            select={setDraft}
+            compareControl={pending => s.rows.some(r => reportKey(r) !== reportKey(selected)) && (
+              <PanelSectionRow>
+                <ButtonItem layout="below" bottomSeparator="none" disabled={pending} onClick={() => pick(true)}>
+                  {cozy ? pixelLabel("compare", l.compare) : l.compare}
+                </ButtonItem>
+              </PanelSectionRow>
+            )}
             presetKeys={presets.find(p => p.report === selected)?.keys}
             presetControl={keys => {
               const saved = presets.find(p => reportKey(p.report) === reportKey(selected)
@@ -1222,20 +1535,21 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
             model={s.model}
             language={lang()}
           />
-          {!applying && s.rows.length > 1 && action(l.compare, () => pick(true))}
-          {selected.battery.startsWith("≈") && (
+          {(selected.battery.startsWith("≈") || (cozy && remaining(selected))) && (
             <PanelSectionRow>
-              <small>≈ {l.estimate}</small>
+              <small>{cozy ? l.estimate : "≈ " + l.estimate}</small>
             </PanelSectionRow>
           )}
         </PanelSection>
         {[false, true].map((g) => {
           const group = entries.filter(([k]) => graphics.includes(k) === g);
           return group.length ? (
-            <PanelSection key={String(g)} title={g ? l.graphics : "SteamOS"}>
+            <PanelSection key={String(g)} title={cozy ? undefined : g ? l.graphics : "SteamOS"}>
+              {cozy && sectionLabel(g ? "screen" : "settings", g ? l.graphics : "SteamOS")}
               {group.map(([k, v]) => (
                 <PanelSectionRow key={k}>
                   <Focusable
+                    className="dt-setting"
                     tabIndex={0}
                     style={{
                       display: "flex",
@@ -1269,10 +1583,10 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
           ) : null;
         })}
         <PanelSection>
-          {action(l.source + " ↗", () => open(selected.url))}
+          {action(cozy ? pixelLabel("external", l.source) : l.source + " ↗", () => open(selected.url))}
           {action("‹ " + (applying ? l.back : l.profiles), goBack)}
         </PanelSection>
-      </>
+      </Focusable>
     );
   }
   const toggleSection = (name: string) => expand(expanded === name ? "" : name);
@@ -1301,42 +1615,50 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
           <PanelSectionRow>
             <p style={{ fontSize: 14 }}>
               {s.enabled.length
-                ? l.recipients + " · " + s.enabled.join(", ") + (s.mode !== 2 ? " · Jina" : "")
+                ? l.recipients + " · " + recipientsList(s).join(", ")
                 : l.enable}
             </p>
           </PanelSectionRow>
           {!!s.enabled.length && action(l.find, () => void lookup(s.id, s.game, true))}
-          {action("+ " + l.report, () => post(true))}
+          {action(cozy ? pixelLabel("add", l.report) : "+ " + l.report, () => post(true))}
         </PanelSection>
         {footer}
       </>
     );
+  const groupHeader = cozy && !local && s.rows.length > 0;
   return (
     <>
-      {head}
+      {!groupHeader && head}
       {local}
       {!!s.rows.length && (
         <PanelSection>
-          {!!items.length && action((expanded === "tips" ? "▾ " : "▸ ") + l.recommendations, () => toggleSection("tips"))}
+          {groupHeader && gameRows}
+          {!!items.length && action(
+            cozy ? pixelLabel(expanded === "tips" ? "collapse" : "expand", l.recommendations)
+              : (expanded === "tips" ? "▾ " : "▸ ") + l.recommendations,
+            () => toggleSection("tips"),
+          )}
           {expanded === "tips" && recommend(items, s.model).map((r,i) => r &&
             action(<div style={{ whiteSpace: "normal", lineHeight: 1.4 }}>
                 <strong>{[l.highest, l.balanced, l.longest][i]}</strong>
                 <div style={{ fontSize: 14 }}>
-                  {[r.model, r.fps > 0 && (r.fpsLabel || r.fps + " FPS"), r.minutes > 0 && t(r.battery)].filter(Boolean).join(" · ")}
+                  {[r.model, r.fps > 0 && (r.fpsLabel || r.fps + " FPS"), cozy ? reportTime(r) : r.minutes > 0 && t(r.battery)].filter(Boolean).join(" · ")}
                 </div>
               </div>,
               () => select(r), String(i)))}
-          {(s.favorites.length > 0 || favoritesOnly) &&
-            action((favoritesOnly ? "★ " : "☆ ") + l.favorites + " · " + (favoritesOnly ? l.on : l.off), () =>
-              filterFavorites(!favoritesOnly),
-            )}
+          {(s.favorites.length > 0 || favoritesOnly) && (
+            <PanelSectionRow>
+              <Switch label={l.favorites} checked={favoritesOnly} onChange={filterFavorites} />
+            </PanelSectionRow>
+          )}
           {sortMenu(l.sort, sort, (index) => {
             change(index);
             more(10);
-          })}
+          }, cozy)}
         </PanelSection>
       )}
-      <PanelSection title={s.busy ? l.loading : l.profiles + " · " + rows.length}>
+      <PanelSection title={cozy ? undefined : s.busy ? l.loading : l.profiles + " · " + rows.length}>
+        {cozy && sectionLabel("sources", s.busy ? l.loading : l.profiles + " · " + rows.length)}
         {!!s.cachedAt && (
           <PanelSectionRow>
             <small>{[s.cachedOnly && s.errors.length ? l.offline : s.cachedOnly ? l.cache : l.updated,
@@ -1345,12 +1667,12 @@ function Game({ s, panel }: { s: State; panel: { current: HTMLDivElement | null 
         )}
         {s.cacheFailed && <PanelSectionRow>{l.cache + " · " + l.save}</PanelSectionRow>}
         {!!s.errors.length && (
-          <PanelSectionRow>{l.error + " · " + l.settings + " → " + l.network}</PanelSectionRow>
+          <PanelSectionRow>{l.error + " · " + l.settings + " → " + l.sources}</PanelSectionRow>
         )}
         {!s.busy && !rows.length && !s.errors.length && !!s.cachedAt && <PanelSectionRow>{l.empty}</PanelSectionRow>}
-        {!s.busy && action("+ " + l.report, () => post(true))}
+        {!s.busy && action(cozy ? pixelLabel("add", l.report) : "+ " + l.report, () => post(true))}
         {list(rows, select)}
-        {!s.busy && action(l.refresh, () => void lookup(s.id, s.game, true))}
+        {!s.busy && action(cozy ? pixelLabel("refresh", l.refresh) : l.refresh, () => void lookup(s.id, s.game, true))}
       </PanelSection>
       {footer}
     </>

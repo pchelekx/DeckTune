@@ -32,14 +32,21 @@ async function boot(language) {
   function render() {
     n = 0;
     const buttons = [];
+    let css = "";
     function visit(node) {
       if (Array.isArray(node)) return node.forEach(visit);
       if (!node?.props) return;
       if (typeof node.type === "function") return visit(node.type(node.props));
+      if (node.props.onCancelButton) buttons.cancel = node.props.onCancelButton;
+      if (node.props.className === "decktune-ui") buttons.ink = node.props.style?.["--dt-ink"];
+      if (node.props.className === "dt-preview") buttons.preview = true;
+      if (node.props.className === "dt-game") buttons.illustrated = node.props["data-illustrated"];
+      if (node.type === "style") css += node.props.children;
       if (node.props.onClick || node.props.onChange) buttons.push(node.props);
       visit(node.props.children);
     }
     visit(plugin.content);
+    buttons.css = css;
     return buttons;
   }
   render()[0].onClick();
@@ -48,23 +55,80 @@ async function boot(language) {
 const a = await boot("russian");
 assert.match(a.render()[1].rgOptions[0].label, /Как в Steam.*RU/);
 assert.equal(a.render()[1].rgOptions.length, 32);
+assert.equal(a.render()[2].label, "Стиль интерфейса");
+assert.equal(a.render()[2].selectedOption, "classic");
+assert.doesNotMatch(a.render().css, /DeckTuneTiny5/);
+a.render()[2].onChange({ data: "cozy" });
+assert.equal(a.render()[2].selectedOption, "cozy");
+assert.match(a.render().css, /\.decktune-title,.*\.decktune-ui.*\* \{\s*font-family:DeckTuneTiny5/);
+assert.equal(a.render()[3].label, "Акцентный цвет");
+assert.equal(a.render()[3].rgOptions.length, 5);
+assert.equal(a.render().preview, true);
+assert.equal(a.render().illustrated, true);
+for (const [data, color] of ["#b6baff", "#88e0bf", "#ffba94", "#8fd5ff", "#ffaacb"].entries()) {
+  a.render()[3].onChange({ data });
+  assert.equal(a.render().ink, color);
+}
+assert.equal(a.render()[4].role, "switch");
+assert.equal(a.render()[4]["aria-checked"], true);
+a.render()[4].onClick();
+assert.equal(a.render()[4]["aria-checked"], false);
+assert.equal(a.render().illustrated, false);
 a.render()[1].onChange({ data: "en" });
 assert.equal(a.render()[1].label, "Language");
-assert.match(a.render()[2].children, /Off/);
-a.render()[2].onClick();
+assert.equal(a.render()[5]["aria-checked"], false);
+a.render()[5].onClick();
 assert.equal(store.get("decktune.search"), "launch");
-a.render()[3].onChange({ data: 1 });
+a.render()[6].onChange({ data: 1 });
+const source = plugin => plugin.render().find(item => item["aria-label"] === "SteamDeckHQ");
+assert.equal(source(a)["aria-checked"], true);
+source(a).onClick();
+assert.equal(source(a)["aria-checked"], false);
 a.stop();
 const b = await boot("russian");
 assert.equal(b.render()[1].selectedOption, "en");
-assert.match(b.render()[2].children, /On/);
-b.render()[2].onClick();
+assert.equal(b.render()[3].label, "Accent color");
+assert.equal(b.render()[3].selectedOption, 4);
+assert.equal(b.render().illustrated, false);
+assert.equal(b.render().ink, "#ffaacb");
+assert.equal(source(b)["aria-checked"], false);
+source(b).onClick();
+assert.equal(source(b)["aria-checked"], true);
+assert.equal(b.render()[5]["aria-checked"], true);
+b.render()[5].onClick();
 assert.equal(store.get("decktune.search"), "manual");
-assert.equal(b.render()[3].selectedOption, 1);
+assert.equal(b.render()[6].selectedOption, 1);
 b.render()[1].onChange({ data: "auto" });
 assert.match(b.render()[1].rgOptions[0].label, /Как в Steam/);
+assert.equal(b.render()[2].selectedOption, "cozy");
+b.render()[2].onChange({ data: "classic" });
+assert.equal(b.render().preview, undefined);
+assert.equal(b.render().ink, undefined);
+b.render()[2].onChange({ data: "cozy" });
+assert.equal(b.render().ink, "#ffaacb");
+assert.equal(b.render().illustrated, false);
+b.render()[2].onChange({ data: "classic" });
 b.stop();
 const c = await boot("english");
 assert.match(c.render()[1].rgOptions[0].label, /Match Steam.*EN/);
+assert.equal(c.render()[2].selectedOption, "classic");
+assert.doesNotMatch(c.render().css, /DeckTuneTiny5/);
+assert.equal(c.render().ink, undefined);
+assert(!c.render().some(item => item.role === "switch"));
+assert.equal(c.render().preview, undefined);
+assert.match(c.render().css, /\.decktune-ui \.dt-report\s*\{[^}]*margin:8px 0!important/);
+assert.doesNotMatch(c.render().css, /data-theme=cozy\] \.dt-report\s*\{[^}]*margin:/);
+const alerts = () => c.render().filter(item => typeof item.checked === "boolean").at(-1);
+assert.equal(alerts().checked, true);
+alerts().onChange(false);
+assert.equal(alerts().checked, false);
+assert.equal(store.get("decktune.updateAlerts"), "off");
+let stopped = false, prevented = false;
+c.render().cancel({
+  stopPropagation() { stopped = true; },
+  preventDefault() { prevented = true; },
+});
+assert.ok(stopped && prevented);
+assert.equal(c.render().cancel, undefined);
 c.stop();
 console.log("Steam language, manual selection, restart, notifications and default sort OK");

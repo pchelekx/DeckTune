@@ -43,26 +43,30 @@ async function boot(run) {
   await wait();
   tick();
   await wait();
-  function click(label) {
+  function click(label, expectedChecked) {
     n = 0;
     const buttons = [];
     function visit(node) {
       if (Array.isArray(node)) return node.forEach(visit);
       if (!node?.props) return;
       if (typeof node.type === "function") return visit(node.type(node.props));
-      if (node.props.onClick) buttons.push(node.props);
+      if (node.props.onClick || typeof node.props.checked === 'boolean') buttons.push(node.props);
       visit(node.props.children);
     }
     visit(plugin.content);
-    const target = buttons.find((b) => String(b.children).includes(label));
+    const target = buttons.find((b) => String(b.label ?? b.children).includes(label));
     assert.ok(target, label);
-    target.onClick();
+    if (expectedChecked === undefined) target.onClick();
+    else {
+      assert.equal(target.checked, expectedChecked);
+      target.onChange(!expectedChecked);
+    }
   }
   return { click, stop: plugin.onDismount };
 }
 const a = await boot(1);
 a.click("Settings");
-a.click("ShareDeck");
+a.click("ShareDeck", true);
 a.click("Back");
 assert.equal(calls.length, 0);
 a.click("Find profiles");
@@ -77,14 +81,14 @@ assert(
   ),
 );
 a.click("Settings");
-a.click("Allow Jina");
+a.click("Allow Jina", false);
 a.click("Search · Manual");
 a.click("Back");
 await wait();
 assert.equal(calls.length, 6);
 assert.equal(calls.filter((c) => c.url.includes("jina.ai")).length, 2);
 a.click("Settings");
-a.click("Disable Jina");
+a.click("Allow Jina", true);
 a.stop();
 calls.length = 0;
 const b = await boot(2);
@@ -133,13 +137,13 @@ store.clear();
 calls.length = 0;
 const c = await boot(3);
 c.click("Settings");
-c.click("Notifications · Off");
+c.click("Notifications", false);
 await wait();
 assert.equal(toasts.length, 1);
 assert(toasts[0].showToast);
 assert.equal(calls.length, 3);
 assert(!calls.some((c) => c.url.includes("jina.ai")));
-c.click("Allow Jina");
+c.click("Allow Jina", false);
 c.stop();
 calls.length = 0;
 const d = await boot(4);

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { catalog } from "./src/locales.ts";
 import { languages, normalize, translate } from "./src/language.ts";
@@ -15,6 +16,9 @@ for (const [input, lang] of Object.entries({
   assert.equal(normalize(input), lang);
 for (const id of languages) {
   const l = catalog[id];
+  const raw = readFileSync(new URL("./src/locales/" + id + ".json", import.meta.url), "utf8");
+  assert.equal(raw.match(/^\s*"[^"]+"\s*:/gm)?.length, Object.keys(l).length, id + " duplicate key");
+  assert.notEqual(l.appearanceSection, l.appearance);
   assert.equal(normalize(l.steam), id);
   assert.equal(normalize(id), id);
   assert.deepEqual(Object.keys(l), Object.keys(catalog.en));
@@ -174,8 +178,11 @@ for (const id of languages) {
     pair.results.slice(2, 10).map(([v]) => v),
     ["worse", "better", "neutral", "neutral", "neutral", "neutral", "worse", "better"],
   );
-  pair.buttons.find((b) => String(b.children).includes(l.diffOnly)).onClick();
+  const differences = pair.menus.find(m => m.label === l.diffOnly);
+  assert.equal(differences.checked, false);
+  differences.onChange(true);
   const diff = render();
+  assert.equal(diff.menus.find(m => m.label === l.diffOnly).checked, true);
   assert(!diff.texts.includes("10"));
   assert(diff.texts.includes("45"));
   diff.buttons[0].onClick();
@@ -184,9 +191,9 @@ for (const id of languages) {
   assert.equal(render().cards.length, 1);
   render().buttons[0].onClick();
   assert.equal(render().cards.length, 3);
-  render()
-    .buttons.find((b) => String(b.children).includes(l.favorites))
-    .onClick();
+  const favorites = render().menus.find(m => m.label === l.favorites);
+  assert.equal(favorites.checked, false);
+  favorites.onChange(true);
   assert.equal(render().cards.length, 1);
   DFL.Router.MainRunningApp = undefined;
   tick();

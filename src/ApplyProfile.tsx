@@ -8,7 +8,8 @@ import {
   type DisplayState,
 } from "./performance";
 import { useEffect, useState } from "react";
-import { ButtonItem, findModuleChild, PanelSectionRow, Router } from "@decky/ui";
+import { pixelLabel, PixelSwitch } from "./Cozy";
+import { ToggleField, ButtonItem, findModuleChild, PanelSectionRow, Router } from "@decky/ui";
 import { catalog } from "./locales";
 import { translate, type Lang } from "./language";
 import type { Report } from "./network";
@@ -61,6 +62,10 @@ async function gamescopeDisplay() {
   return { ...display, ...hardware };
 }
 export function ApplyProfile({
+  cozy,
+  selected,
+  select,
+  compareControl,
   open,
   expand,
   report,
@@ -73,6 +78,10 @@ export function ApplyProfile({
   model,
   language,
 }: {
+  cozy: boolean;
+  selected: Record<string, boolean>;
+  select: (next: Record<string, boolean>) => void;
+  compareControl: (pending: boolean) => React.ReactNode;
   open: boolean;
   expand: (value: boolean) => void;
   report: Report;
@@ -91,9 +100,9 @@ export function ApplyProfile({
     option = fpsChoice(report, model);
   const { tdp } = targets(report),
     { extras, manual } = options(report);
-  const [selected, select] = useState<Record<string, boolean>>({});
   const [stage, setStage] = useState("");
   const [results, setResults] = useState<Record<string, { status: string; detail: string }>>({});
+  const Switch = cozy ? PixelSwitch : ToggleField;
   const pending = stage === "pending";
   const jobs: (Job & { key: string; initial: boolean })[] = [];
   if (tdp)
@@ -234,16 +243,18 @@ export function ApplyProfile({
       <>
         {undoControl}
         {manualInfo}
+        {compareControl(pending)}
       </>
     );
   if (!open)
     return (
       <>
-        {action(l.apply + "…", () => {
+        {action(cozy ? pixelLabel("apply", l.apply + "…") : l.apply + "…", () => {
           setAvailability([]);
           expand(true);
         })}
         {undoControl}
+        {compareControl(pending)}
       </>
     );
   return (
@@ -253,6 +264,7 @@ export function ApplyProfile({
           {l.enableProfile} · {id}?
         </p>
       </PanelSectionRow>
+      {compareControl(pending)}
       {!availability.length && <PanelSectionRow>{l.checking}</PanelSectionRow>}
       {sorted.map(({ index, reason }) => {
         const j = jobs[index];
@@ -261,7 +273,7 @@ export function ApplyProfile({
         if (reason)
           return (
             <PanelSectionRow key={j.key}>
-              <div aria-disabled="true" style={{ fontSize: 14, color: "var(--dt-muted)", padding: "8px 0" }}>
+              <div className="dt-unavailable" aria-disabled="true" style={{ fontSize: 14, color: "var(--dt-muted)", padding: "8px 0" }}>
                 <div>{j.label}</div>
                 <small>{(ru && errors[reason]) || l.error + " (" + reason + ")"}</small>
               </div>
@@ -269,9 +281,10 @@ export function ApplyProfile({
           );
         return (
           <div key={j.key}>
-            {action((enabled(j) ? "☑ " : "☐ ") + j.label, () => {
-              if (!pending) toggle(j);
-            })}
+            <PanelSectionRow>
+              <Switch label={j.label} checked={enabled(j)} disabled={pending}
+                onChange={() => { if (!pending) toggle(j); }} />
+            </PanelSectionRow>
             {r && (
               <PanelSectionRow>
                 <div
@@ -295,7 +308,7 @@ export function ApplyProfile({
       })}
       {stage === "pending" && <PanelSectionRow>{l.checking}</PanelSectionRow>}
       {stage && stage !== "pending" && stage !== "done" && <PanelSectionRow>{status(stage)}</PanelSectionRow>}
-      {!pending && chosen.length > 0 && action(l.apply + " · " + chosen.length, () => void submit())}
+      {!pending && chosen.length > 0 && action(cozy ? pixelLabel("apply", l.apply + " · " + chosen.length) : l.apply + " · " + chosen.length, () => void submit())}
       {!pending && chosen.length > 0 && presetControl(chosen.map(j => j.key).sort())}
       {!pending && undoControl}
       {!pending && action("‹ " + l.back, () => expand(false))}
